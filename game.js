@@ -4,15 +4,16 @@ const $=i=>document.getElementById(i),cv=$('c'),x=cv.getContext('2d'),lim=(v,a,b
 let save={bike:0,best:{},star:{},ghost:{},mute:false,tilt:true,zero:0,tune:{}};const TUNE={tilt:1,grav:1,chase:1,flip:1};
 try{save={...save,...JSON.parse(localStorage.getItem('race-bike-pro')||'{}')}}catch(e){}save.tune={...TUNE,...save.tune};
 // first run of 1.1: bring over the player's own tilt settings from Moto Race, which lives at the same web address
+if(!save.v14){save.v14=1;save.best={};save.ghost={}} // 1.4 has new speeds and larger tracks, so old times no longer compare; stars are kept
 if(!save.v13){save.v13=1;for(const i of[3,5,8]){delete save.best[i];delete save.ghost[i]}} // these tracks gained a stunt ramp in 1.3, so old times no longer compare; stars are kept
 if(!save.v11){save.v11=1;save.tune.flip=1;try{const m=JSON.parse(localStorage.getItem('newt2')||'{}'),t=m.tune;if(t){if(t.tilt)save.tune.tilt=t.tilt;if(t.chase)save.tune.chase=t.chase;if(t.flip)save.tune.flip=Math.max(.6,Math.min(1,t.flip*35/25))}if(m.zero)save.zero=m.zero}catch(e){}}
 const store=()=>{try{localStorage.setItem('race-bike-pro',JSON.stringify(save))}catch(e){}};
 let W=1,Hh=1,dpr=1,sc=1,mode='garage',li=0,Lv=build(LEVELS[0].t),ride=newRide(Lv,BIKES[save.bike]),going=false,acc=0,last=0,rec=[],parts=[],fling=null,msgT=0,deadT=0,wob=0;
 let live=false,sgn=1,seen=0,roll=0,raw=0,asked=null,perms=null,rate=0,prevT=0,vis=0;const P0={x:0,y:0,a:0},R0={x:0,y:0,a:0};
-let ahead=60;const cam={x:0,y:0,z:1},inp={gas:0,brake:0,lean:0,tilt:0,ang:0},held={};
+let side=.235;const cam={x:0,y:0,z:1},inp={gas:0,brake:0,lean:0,tilt:0,ang:0},held={};
 
 // Raise this with every release, together with version.json and the cache name in sw.js.
-const VERSION='1.3';
+const VERSION='1.4';
 const fresh=()=>{const r=newRide(Lv,BIKES[save.bike]);r.c.grav*=save.tune.grav;return r};
 // ---- the stage is always landscape; an upright phone gets the game drawn sideways ----
 // Landscape only. When the phone has turned its screen, the game is drawn straight. Only if the phone keeps its screen upright
@@ -25,7 +26,7 @@ function fit(){const app=matchMedia('(display-mode:standalone),(display-mode:ful
   s.style.cssText=`width:${h}px;height:${w}px;transform:${s.classList.contains('other')?`translateY(${h}px) rotate(-90deg)`:`translateX(${w}px) rotate(90deg)`}`}
  else{s.className='';if(h>w){const q=Math.round(w*.52);s.style.cssText=`width:${w}px;height:${q}px;top:${(h-q)/2|0}px`}else s.style.cssText=`width:${w}px;height:${h}px`}
  was=up?'up':'wide';if(s.clientWidth==W&&s.clientHeight==Hh)return;
- W=s.clientWidth;Hh=s.clientHeight;dpr=Math.min(devicePixelRatio||1,2);cv.width=W*dpr;cv.height=Hh*dpr;sc=lim(Math.min(W/800,Hh/400),.6,1.9);bg.clear()}
+ W=s.clientWidth;Hh=s.clientHeight;dpr=Math.min(devicePixelRatio||1,2);cv.width=W*dpr;cv.height=Hh*dpr;sc=lim(Math.min(W/1278,Hh/590),.42,1.5)*1.04;bg.clear()}
 const bg=new Map();addEventListener('resize',fit);addEventListener('orientationchange',()=>[60,300,800].forEach(t=>setTimeout(fit,t)));addEventListener('pageshow',fit);
 
 // ---- scenery ----
@@ -50,23 +51,32 @@ const still=(k,W2,H2,f)=>{if(bg.has(k))return bg.get(k);const c=document.createE
 let bgW=-1;function sky(w,ox,oy){const t=TH[w];if(bgW!=w){bg.clear();bgW=w}
  x.drawImage(still('sky',W*dpr,Hh*dpr,q0=>{q0.scale(dpr,dpr);const g=q0.createLinearGradient(0,0,0,Hh*.9);g.addColorStop(0,t.sky[0]);g.addColorStop(1,t.sky[1]);q0.fillStyle=g;q0.fillRect(0,0,W,Hh);const X=W*.72,Y=Hh*.3,r=34*Hh/400,q=q0.createRadialGradient(X,Y,r*.6,X,Y,r*4);q.addColorStop(0,t.sun+'99');q.addColorStop(1,t.sun+'00');q0.fillStyle=q;q0.fillRect(X-r*4,Y-r*4,r*8,r*8);q0.fillStyle=t.sun;q0.beginPath();q0.arc(X,Y,r,0,TAU);q0.fill()}),0,0,W,Hh);
  const z=Hh/400*1.02,SW=Math.round(1400*z),SH=500*z;for(let n=0;n<3;n++){const c=still('z'+n,SW*Math.min(dpr,1.5),SH*Math.min(dpr,1.5),g=>g.drawImage(strip(w,n),0,0,SW*Math.min(dpr,1.5),SH*Math.min(dpr,1.5))),k=[.06,.14,.28][n],o=-(((ox*k*sc)%SW)+SW)%SW,y=Hh-470*z-oy*k*.35*sc;for(let X=o;X<W;X+=SW)x.drawImage(c,X,y,SW,SH);if(y+SH<Hh){x.fillStyle=dk([t.far,t.mid,t.near][n],.2);x.fillRect(0,y+SH-1,W,Hh)}}}
-function ground(w){const t=TH[w],x0=cam.x-W/sc/cam.z,x1=cam.x+W/sc/cam.z;x.lineJoin='round';
- for(const l of Lv.lines){let p=l.p;if(p[p.length-1][0]<x0||p[0][0]>x1)continue;{let i=0,j=p.length-1;while(i<j&&p[i+1][0]<x0-60)i++;while(j>i&&p[j-1][0]>x1+60)j--;p=p.slice(i,j+1)}const a=p[0],b=p[p.length-1];const lo=l.thin?24:900;
+function ground(w){const t=TH[w],x0=cam.x-W/sc/cam.z*.6,x1=cam.x+W/sc/cam.z*.6;x.lineJoin='round';
+ for(const l of Lv.lines){let p=l.p;if(p[p.length-1][0]<x0||p[0][0]>x1)continue;{let i=0,j=p.length-1;while(i<j&&p[i+1][0]<x0-60)i++;while(j>i&&p[j-1][0]>x1+60)j--;p=p.slice(i,j+1)}const a=p[0],b=p[p.length-1];const lo=l.thin?24:1500;
   x.beginPath();p.forEach(q=>x.lineTo(q[0],q[1]));const top=l.top??(l.top=Math.min(...l.p.map(q=>q[1]))),base=l.thin?a[1]+lo:Math.max(...p.map(q=>q[1]))+lo;x.lineTo(b[0],base);x.lineTo(a[0],base);x.closePath();
   const g=x.createLinearGradient(0,top,0,top+(l.thin?30:420));g.addColorStop(0,t.soil[0]);g.addColorStop(1,t.soil[1]);x.fillStyle=g;x.strokeStyle=INK;x.lineWidth=7;x.stroke();x.fill();
-  x.save();x.clip();if(!l.thin)for(let i=Math.floor(Math.max(x0,a[0])/46);i*46<Math.min(x1,b[0]);i++){const r=rnd(i),X=i*46+r*30,Y=top+70+rnd(i+.3)*260;x.fillStyle=(i%2?lt(t.soil[0],.12):dk(t.soil[0],.35))+'99';x.beginPath();if(w<2)x.ellipse(X,Y,8+r*16,5+r*8,r,0,TAU);else x.roundRect(X-20,Y,34,16,3);x.fill()}
+  x.save();x.clip();if(!l.thin)for(let i=Math.floor(Math.max(x0,a[0])/46);i*46<Math.min(x1,b[0]);i++){const r=rnd(i),X=i*46+r*30,Y=top+70+rnd(i+.3)*520;x.fillStyle=(i%2?lt(t.soil[0],.12):dk(t.soil[0],.35))+'99';x.beginPath();if(w<2)x.ellipse(X,Y,8+r*16,5+r*8,r,0,TAU);else x.roundRect(X-20,Y,34,16,3);x.fill()}
   const q=(o,wd,c)=>{x.strokeStyle=c;x.lineWidth=wd;x.beginPath();p.forEach(k=>x.lineTo(k[0],k[1]+o));x.stroke()};q(17,5,INK+'88');q(6,19,dk(t.top,.28));q(3,13,t.top);q(3.5,3,lt(t.top,.55));x.restore();
   x.strokeStyle=INK;x.lineWidth=3.6;x.lineCap='round';x.beginPath();p.forEach(k=>x.lineTo(k[0],k[1]));x.stroke()}
  for(const l of Lv.loops){if(l.x+l.R+30<x0||l.x-l.R-30>x1)continue;const c=(r,wd,s)=>{x.lineWidth=wd;x.strokeStyle=s;x.beginPath();x.arc(l.x,l.y,r,0,TAU);x.stroke()};c(l.R+8,20,INK);c(l.R+8,13,dk(t.top,.25));c(l.R+6.5,7,t.top);c(l.R+5,2,lt(t.top,.7));for(let i=0;i<20;i++){const a=i/20*TAU;x.fillStyle=INK;x.beginPath();x.arc(l.x+Math.cos(a)*(l.R+11),l.y+Math.sin(a)*(l.R+11),1.7,0,TAU);x.fill()}}
- for(const s of Lv.spikes)if(s.x>x0-120&&s.x<x1)for(let i=0;i<6;i++){const X=s.x+i*14,g=x.createLinearGradient(X,0,X+14,0);g.addColorStop(0,'#eef2f6');g.addColorStop(.5,'#a9b4c2');g.addColorStop(1,'#4d5566');x.beginPath();x.moveTo(X,s.y);x.lineTo(X+7,s.y-27);x.lineTo(X+14,s.y);x.closePath();x.fillStyle=g;x.strokeStyle=INK;x.lineWidth=2.6;x.stroke();x.fill()}
+ for(const s of Lv.spikes)if(s.x>x0-120&&s.x<x1)for(let i=0;i<Math.floor(s.w/14);i++){const X=s.x+i*14,g=x.createLinearGradient(X,0,X+14,0);g.addColorStop(0,'#eef2f6');g.addColorStop(.5,'#a9b4c2');g.addColorStop(1,'#4d5566');x.beginPath();x.moveTo(X,s.y);x.lineTo(X+7,s.y-27);x.lineTo(X+14,s.y);x.closePath();x.fillStyle=g;x.strokeStyle=INK;x.lineWidth=2.6;x.stroke();x.fill()}
  const fx=Lv.finish,fy=Lv.lines[Lv.lines.length-1].p.at(-1)[1];if(fx<x1){x.strokeStyle=INK;x.lineWidth=9;x.beginPath();x.moveTo(fx,fy);x.lineTo(fx,fy-122);x.stroke();x.strokeStyle='#eef2f6';x.lineWidth=4;x.stroke();x.fillStyle=INK;x.fillRect(fx-3,fy-125,70,46);for(let i=0;i<5;i++)for(let j=0;j<3;j++){x.fillStyle=(i+j)%2?'#fff':'#2b2935';x.fillRect(fx+i*12.8,fy-122+j*13.3,12.8,13.3)}}}
-function veils(now){const gh=ride.c.ghost;for(const p of Lv.veils){const top=Math.min(...p.map(q=>q[1])),b=p[0][1];x.beginPath();p.forEach(q=>x.lineTo(q[0],q[1]));x.closePath();const g=x.createLinearGradient(0,top,0,b);g.addColorStop(0,gh?'#a36bff66':'#9d62ffee');g.addColorStop(1,gh?'#5a2fc433':'#5a2fc4dd');x.fillStyle=g;x.fill();x.save();x.clip();x.strokeStyle=gh?'#e6ccff44':'#e6ccff88';x.lineWidth=3;for(let i=0;i<5;i++){x.beginPath();for(let X=p[0][0];X<=p.at(-1)[0];X+=12)x.lineTo(X,top+20+i*30+Math.sin(X*.03+now/500+i*2)*7);x.stroke()}x.restore();x.setLineDash(gh?[12,10]:[]);x.strokeStyle=INK;x.lineWidth=8;x.beginPath();p.forEach(q=>x.lineTo(q[0],q[1]));if(!gh)x.stroke();x.strokeStyle='#d9b8ff';x.lineWidth=4;x.stroke();x.setLineDash([])}}
+function veils(now){const gh=ride.c.ghost;for(const p of Lv.veils){const top=Math.min(...p.map(q=>q[1])),b=p[0][1];x.beginPath();p.forEach(q=>x.lineTo(q[0],q[1]));x.closePath();const g=x.createLinearGradient(0,top,0,b);g.addColorStop(0,gh?'#a36bff66':'#9d62ffee');g.addColorStop(1,gh?'#5a2fc433':'#5a2fc4dd');x.fillStyle=g;x.fill();x.save();x.clip();x.strokeStyle=gh?'#e6ccff44':'#e6ccff88';x.lineWidth=3;for(let i=0;i<9;i++){x.beginPath();for(let X=p[0][0];X<=p.at(-1)[0];X+=12)x.lineTo(X,top+20+i*30+Math.sin(X*.03+now/500+i*2)*7);x.stroke()}x.restore();x.setLineDash(gh?[12,10]:[]);x.strokeStyle=INK;x.lineWidth=8;x.beginPath();p.forEach(q=>x.lineTo(q[0],q[1]));if(!gh)x.stroke();x.strokeStyle='#d9b8ff';x.lineWidth=4;x.stroke();x.setLineDash([])}}
 function bikeAt(b,X,Y,a,o,z){x.save();x.translate(X,Y);x.rotate(a);x.translate(0,HC);x.scale(.5,.5);drawBike(x,b,z,o);x.restore()}
 
 // ---- one frame ----
-function paintRide(now,dt){const w=LEVELS[li].w,sp=Math.hypot(ride.vx,ride.vy),tz=lim(1.12-sp/2600,.72,1.12);cam.z+=(tz-cam.z)*Math.min(1,dt*2);vis+=(ride.lean-vis)*(1-Math.exp(-dt*9));ahead+=(lim(ride.vx*.2,-60,190)+60-ahead)*(1-Math.exp(-dt*2.2));cam.x=R0.x+ahead;const ty=R0.y-22,gap=ty-cam.y;cam.y+=gap*(1-Math.exp(-dt*(4+Math.min(8,Math.abs(gap)/40))));
- x.setTransform(dpr,0,0,dpr,0,0);sky(w,cam.x,cam.y);const z=sc*cam.z;x.save();x.translate(W*.42,Hh*.58);x.scale(z,z);x.translate(-cam.x,-cam.y);ground(w);
- const G2=save.ghost[li],zz=Math.max(1,Math.round(sc*dpr*.55*4)/4);
+function paintRide(now,dt){const w=LEVELS[li].w,sp=Math.hypot(ride.vx,ride.vy),k=1-Math.exp(-dt*2.6);
+ // Camera as measured from the reference clip: close when slow, wide when fast; the bike drifts from a quarter to a third of the way
+ // across; and the view only climbs or drops once the bike nears the edge of its band, so jumps look high and landings low.
+ const Z=[[0,1.12],[400,.94],[850,.87],[1200,.82],[1500,.77],[2300,.68]];let i=1;while(i<Z.length-1&&sp>Z[i][0])i++;const tz=Z[i-1][1]+(Z[i][1]-Z[i-1][1])*lim((sp-Z[i-1][0])/(Z[i][0]-Z[i-1][0]),0,1);
+ cam.z+=(tz-cam.z)*k;side+=(lim(.235+Math.max(0,ride.vx)*.0001,.2,.37)-side)*k;vis+=(ride.lean-vis)*(1-Math.exp(-dt*9));
+ const z=sc*cam.z,VH=Hh/z;cam.x=R0.x+(.5-side)*W/z;
+ // lowest ground a little ahead, so a drop is seen before it arrives
+ let low=-1e9;for(let u=0;u<=900;u+=150)for(const g of Lv.grid.get(Math.floor((ride.x+u)/120))||[])if(g.ny<-.4&&g.loop==null)low=Math.max(low,Math.min(g.y1,g.y2));if(low<-1e8)low=R0.y+30;low=Math.min(low,R0.y+VH*.5);
+ let ty=cam.y;const f=(R0.y-cam.y)/VH+.5;if(f<.42)ty=R0.y+.08*VH;ty=Math.max(ty,Math.min(low+.14*VH-.5*VH,R0.y+.08*VH));if(f>.8||ty<cam.y&&f>.42&&low+.14*VH-.5*VH<cam.y)ty=Math.min(R0.y+.08*VH,low+.14*VH-.5*VH);
+ const gap=ty-cam.y;cam.y+=gap*(1-Math.exp(-dt*(2.2+Math.min(9,Math.abs(gap)/45))));
+ x.setTransform(dpr,0,0,dpr,0,0);sky(w,cam.x,cam.y);x.save();x.translate(W/2,Hh/2);x.scale(z,z);x.translate(-cam.x,-cam.y);ground(w);
+ const G2=save.ghost[li],zz=Math.max(1,Math.round(sc*dpr*.6*4)/4);
  if(G2&&going&&mode=='ride'){const q=G2.p[Math.floor(ride.t*20)];if(q){x.globalAlpha=.32;bikeAt(BIKES[G2.b],q[0],q[1],q[2]/100,{},zz);x.globalAlpha=1}}
  if(Lv.veils.length&&!ride.c.ghost)veils(now);
  const o={lean:vis,r:[ride.wh[0].r||0,ride.wh[1].r||0],noRider:!!fling};bikeAt(ride.b,R0.x,R0.y,R0.a,o,zz);
@@ -100,7 +110,7 @@ const say=(t,s=1.3)=>{$('msg').textContent=t;msgT=t?s:0};
 
 // ---- flow ----
 const WHY={head:'Rider hit head first',rider:'Rider hit the track',frame:'The frame took the hit',spikes:'Spiked',fall:'Fell off the track'};
-function start(i){li=i;Lv=build(LEVELS[i].t);ride=fresh();going=false;acc=0;rec=[];parts=[];fling=null;deadT=0;mode='ride';ahead=60;vis=0;for(const q of[P0,R0]){q.x=ride.x;q.y=ride.y;q.a=ride.a}cam.x=ride.x+60;cam.y=ride.y-22;cam.z=1.1;for(const s of['garage','tracks','over'])$(s).hidden=true;$('hud').hidden=false;say('Hold gas to start',99);sync()}
+function start(i){li=i;Lv=build(LEVELS[i].t);ride=fresh();going=false;acc=0;rec=[];parts=[];fling=null;deadT=0;mode='ride';side=.235;vis=0;for(const q of[P0,R0]){q.x=ride.x;q.y=ride.y;q.a=ride.a}cam.z=1.12;cam.x=ride.x+.265*W/(sc*1.12);cam.y=ride.y+28-.36*Hh/(sc*1.12);for(const s of['garage','tracks','over'])$(s).hidden=true;$('hud').hidden=false;say('Hold gas to start',99);sync()}
 function crash(){mode='dead';deadT=0;hush();tone(110,.45);puff(ride.x,ride.y,16,'#ffb63d');const p=place(ride,-6,-36);if(ride.dead!='fall'&&!(ride.c.helmet&&ride.dead=='frame'))fling={x:ride.x+p[0],y:ride.y+p[1],vx:ride.vx*.8+40,vy:Math.min(ride.vy*.4,0)-170,w:7,a:ride.a};say(WHY[ride.dead]+'. Tap to retry',99)}
 function finish(){mode='end';hush();tone(520,.15);setTimeout(()=>tone(780,.3),130);const t=ride.t,n=stars(li,t,ride.flips),old=save.best[li],nb=!old||t<old;save.star[li]=Math.max(save.star[li]||0,n);if(nb){save.best[li]=t;save.ghost[li]={b:save.bike,p:rec}}store();say('');$('ot').textContent=nb&&old?'New best':'Finished';$('os').textContent='★'.repeat(n)+'☆'.repeat(3-n);
  const need=n==3?'':LEVELS[li].flip&&!ride.flips&&t<=PAR[li]*1.06?'Land a flip for the third star.':`Three stars: ${(PAR[li]*1.06).toFixed(2)}${LEVELS[li].flip?' and a flip':''}`;$('op').textContent=`${t.toFixed(2)} seconds${ride.flips?', '+ride.flips+(ride.flips>1?' flips':' flip'):''}${nb?'':', best '+old.toFixed(2)}\n${need}`;$('or').textContent='Retry';$('on').hidden=li==LEVELS.length-1;$('on').textContent='Next';setTimeout(()=>{if(mode=='end')$('over').hidden=false},650)}
