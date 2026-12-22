@@ -173,10 +173,10 @@ function art(b,z){const key=b.i+'@'+z.toFixed(2);if(ART.has(key))return ART.get(
   front:layer(z,w(()=>{if(kits.includes('SUPER'))KIT.SUPER(b);if(kits.includes('LOW_GRAVITY'))KIT.LOW_GRAVITY(b);if(L0&&b.look!='hog')KIT.HOG(b);k.B.front(k.pal);if(kits.includes('ACRO'))KIT.ACRO(b);if(kits.includes('REVERSE'))KIT.REVERSE(b);
    if(b.n=='Thunder Phantom')for(const[x,y,s]of[[20,-58,1],[-46,-54,.7]])at(x,y,()=>{P.scale(s,s);S('M-4 -13 L9 -13 L3 -4 L11 -4 L-7 15 L-2 1 L-10 1 Z','#ffe14a','paint',2,true)})})),
   tyre:layer(z,()=>tyre(0,k.fat),1.4),rim:layer(z,()=>rimArt(k.rim),0.01),far:[],near:[],q:k.q,long:L0};
- s.pose=l=>{const i=Math.round((l+1)*2);if(!s.near[i]){const o=pose(k.q,i/2-1,L0);s.far[i]=layer(z,()=>riderFar(k.q,o));s.near[i]=layer(z,()=>riderNear(k.q,o))}return i};
+ s.pose=l=>{const i=Math.round((l+1)*4);if(!s.near[i]){const o=pose(k.q,i/4-1,L0);s.far[i]=layer(z,()=>riderFar(k.q,o));s.near[i]=layer(z,()=>riderNear(k.q,o))}return i};
  ART.set(key,s);if(ART.size>14)ART.delete(ART.keys().next().value);return s}
 // draw a bike with its axle midpoint at the origin of x, in drawing units
-function drawBike(x,b,z,o={}){const s=art(b,z),i=s.pose(o.lean||0),D=(c)=>x.drawImage(c,-OX,-OY,BW,BH),d=o.d||[0,0],r=o.r||[0,0];
+function drawBike(x,b,z,o={}){const s=art(b,z),i=s.pose(o.lean||0),D=(c)=>x.drawImage(c,-OX,-OY,BW,BH),r=o.r||[0,0];
  x.imageSmoothingQuality='high';D(s.back);if(!o.noRider)D(s.far[i]);
- for(const n of[0,1]){x.save();x.translate(n?s.hw:-s.hw,-Math.min(9,d[n])*1.1);D(s.tyre);x.translate(-1,0);x.scale(.93*(s.fat?.92:1),s.fat?.92:1);x.rotate(r[n]);D(s.rim);x.restore()}
+ for(const n of[0,1]){x.save();x.translate(n?s.hw:-s.hw,0);D(s.tyre);x.translate(-1,0);x.scale(.93*(s.fat?.92:1),s.fat?.92:1);x.rotate(r[n]);D(s.rim);x.restore()}
  D(s.front);if(!o.noRider)D(s.near[i])}
