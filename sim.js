@@ -116,7 +116,7 @@ function build(txt){
  return{seg,grid,lines,loops,spikes,veils,finish,maxY:Math.max(...seg.map(s=>Math.max(s.y1,s.y2)).filter((v,i)=>seg[i].ny<-.3)),minY:Math.min(...lines.flatMap(l=>l.p.map(p=>p[1])))};
 }
 function newRide(L,b){const c=config(b);
- return{L,b,c,x:0,y:-WR-HC-2,vx:0,vy:0,a:0,w:0,t:0,ph:L.loops.map(()=>0),wh:[{s:0,on:0,nx:0,ny:-1},{s:0,on:0,nx:0,ny:-1}],aim:0,av:0,spin:0,flips:0,air:0,lean:0,dead:null,done:false,hits:[]}}
+ return{L,b,c,x:0,y:-WR-HC+REST,vx:0,vy:0,a:0,w:0,t:0,ph:L.loops.map(()=>0),wh:[{s:0,on:0,nx:0,ny:-1},{s:0,on:0,nx:0,ny:-1}],plant:true,aim:0,av:0,spin:0,flips:0,air:0,lean:0,dead:null,done:false,hits:[]}}
 // contacts of a circle with the track: up to two, deepest first
 function touch(r,x,y,rad){const S=r.L.grid.get(Math.floor(x/120));if(!S)return[];let a=null,b=null;const C=[];
  for(const s of S){if(s.k==1&&r.c.ghost)continue;
@@ -140,7 +140,7 @@ function bump(r,rx,ry,c,e,mu){const vx=r.vx-r.w*ry,vy=r.vy+r.w*rx,vn=vx*c.nx+vy*
 // and a level phone stops the turn and leaves the bike at whatever angle it has reached. The same rule applies on the ground and in the air.
 const wrap=v=>Math.atan2(Math.sin(v),Math.cos(v));
 // Fitted to three runs off one ramp in the reference recording: phone level, fully back and fully forward.
-const TURN={top:3.62,gain:55,ease:17,ride:24,dead:.017,full:.26,level:.48,drop:2.8}; // fastest turn (rad/s); strongest push (rad/s2); how quickly the turn follows the tilt (per second); how tightly the bike keeps to it; tilt ignored as hand shake; tilt for full speed; how gently the nose falls in the air with the phone level; speed a raised wheel comes down with the phone level
+const TURN={top:3.62,gain:55,ease:17,ride:24,dead:.017,full:.26,level:.48,ground:.76,weight:.8}; // fastest turn (rad/s); strongest push (rad/s2); how quickly the turn follows the tilt (per second); how tightly the bike keeps to it; tilt ignored as hand shake; tilt for full speed; how gently the nose falls in the air with the phone level; share of that speed on one wheel; pull of the bike's weight on one wheel (rad/s)
 function follow(r,inp,on,scrape,pull){const c=r.c,sp=Math.sqrt(c.spin*900/c.inertia),ch=inp.chase||1,top=TURN.top*sp,A=TURN.gain*sp*ch,k0=TURN.ride,m=Math.abs(inp.ang),full=inp.full||TURN.full;
  const loop=r.L.loops.find(l=>Math.hypot(r.x-l.x,r.y-l.y)<l.R),back=r.wh[0].on,front=r.wh[1].on;
  if(on==2)r.slope=r.a;else if(on){const q=r.wh[back?0:1];r.slope=Math.atan2(q.nx,-q.ny)+(loop?(back?-1:1)*Math.asin(Math.min(1,c.hw/(loop.R-WR))):0)}
@@ -148,18 +148,24 @@ function follow(r,inp,on,scrape,pull){const c=r.c,sp=Math.sqrt(c.spin*900/c.iner
  let want=Math.sign(inp.ang)*top*Math.max(0,Math.min(1,(m-dead)/(full-TURN.dead))),weight=0;if(!on)want+=TURN.level*Math.max(0,1-m/.045); // gone by about two and a half degrees of tilt
  if(on){const E=wrap(r.a-r.slope);
   if(on==2&&want>=0||Math.abs(E)<.03&&want>=0){r.aim=r.a;r.av=r.w;if(on==2)r.w*=1-H*.8;return} // both wheels down and not leaning back: the track decides
-  // on one wheel: the bike's own weight and the engine's pull are cancelled, so a tilt turns it exactly as it would in the air.
-  // With no tilt the raised wheel comes back down, or carries on over once it is past the balance point.
+  // leaning forward never lifts the back wheel off the ground: it only counts after a landing on the front wheel
+  if(on==2)r.plant=true;if(r.plant&&want>0&&E>-.03)want=0;
+  // On one wheel the bike turns a little slower than in the air and its weight can be felt: raising the wheel starts slowly and gathers
+  // speed as the bike comes up, it balances when it stands on end, and past that it wants to go over. With the phone level the wheel
+  // comes down gently. (Fitted to the standing and riding wheelies in the reference recording.)
   const arm=(c.hw*Math.cos(E)-HC*Math.sin(Math.abs(E)))/c.hw,side=Math.abs(E)>.02?Math.sign(E):Math.sign(want)||1;
-  weight=side*G*c.grav*(loop?Math.max(0,Math.cos(r.slope)+(r.vx*r.vx+r.vy*r.vy)/(loop.R*G*c.grav)):1)*arm*c.hw/c.inertia*Math.min(1,Math.max(Math.abs(want)*.5,Math.abs(E)*20))-pull;
-  const fall=-side*TURN.drop*Math.max(-1,Math.min(1,arm*1.6))*Math.min(1,Math.abs(E)*4+.15);
-  if(!want)want=fall;else if(want*fall>0&&Math.abs(fall)>Math.abs(want))want=fall}
+  want=want*TURN.ground-side*TURN.weight*sp*Math.cos(E)*Math.min(1,Math.abs(E)*8);
+  weight=side*G*c.grav*(loop?Math.max(0,Math.cos(r.slope)+(r.vx*r.vx+r.vy*r.vy)/(loop.R*G*c.grav)):1)*arm*c.hw/c.inertia*Math.min(1,Math.max(Math.abs(want)*.8,Math.abs(E)*20))-pull;
+  if(on==2&&want>=0){r.aim=r.a;r.av=r.w;return}
+  if(loop){const lx=r.x-loop.x,ly=r.y-loop.y;want+=(lx*r.vy-ly*r.vx)/(lx*lx+ly*ly)}} // on one wheel in a loop the bike still has to turn with the curve
  r.av+=Math.max(-A*H,Math.min(A*H,(want-r.av)*TURN.ease*ch*H));r.aim+=r.av*H;
  // a knock can push the bike away from r.aim; then r.aim starts again from the bike instead of yanking it back
  let off=wrap(r.aim-r.a);if(Math.abs(off)>.25){r.aim=r.a+Math.sign(off)*.25;off=wrap(r.aim-r.a)}
  r.w+=(Math.max(-110,Math.min(110,off*k0*k0+(r.av-r.w)*2*k0))+weight)*H}
 // inp: gas 0..1, brake 0..1, lean -1 (back) .. 1 (forward); or tilt with ang
-function step(r,inp){if(r.dead||r.done)return;const c=r.c,L=r.L;r.t+=H;r.hits.length=0;
+function step(r,inp){if(r.dead||r.done)return;
+ // the brake builds up over about a third of a second
+ r.br=inp.brake?Math.min(inp.brake,(r.br||0)+H*2.5):0;const c=r.c,L=r.L;r.t+=H;r.hits.length=0;
  L.loops.forEach((l,i)=>{const dx=r.x-l.x;if(r.y<l.y&&Math.hypot(dx,r.y-l.y)<l.R)r.ph[i]=dx<0?1:0;else if(dx<-l.R-90)r.ph[i]=0;else if(dx>l.R+90)r.ph[i]=1});
  r.vy+=G*c.grav*H;
  // rider's weight moves over about a tenth of a second
@@ -175,13 +181,13 @@ function step(r,inp){if(r.dead||r.done)return;const c=r.c,L=r.L;r.t+=H;r.hits.le
    N=Math.min(N,9000);push(r,rx,ry,q.nx*N*H,q.ny*N*H);
    const tx=-q.ny,ty=q.nx,vt=vx*tx+vy*ty,cap=1.5*c.grip*Math.max(N,0),cx=rx-q.nx*WR,cy=ry-q.ny*WR;let F=-.03*vt; // tyres roll freely, so touching down costs no speed
    if(!i&&inp.gas){const top=TOP*c.power**.27;F+=Math.min(PUSH*c.force,c.power*POWER/Math.max(60,vt))*Math.max(0,1-(Math.max(0,vt)/top)**8)*inp.gas};
-   if(inp.brake){if(c.reverse){if(!i)F-=Math.min(800,c.power*200000/Math.max(60,-vt))*inp.brake}else F-=Math.sign(vt)*Math.min(700*c.brake*inp.brake,Math.abs(vt)/H*.5)}
+   if(r.br){if(c.reverse){if(!i)F-=Math.min(800,c.power*200000/Math.max(60,-vt))*r.br}else F-=Math.sign(vt)*Math.min(690*c.brake*r.br,Math.abs(vt)/H*.5)}
    F=Math.max(-cap,Math.min(cap,F));work+=F;push(r,cx,cy,tx*F*H,ty*F*H,.32);pull+=(cx*ty-cy*tx)*F/c.inertia*.32;
    if(q.d>D){D=q.d;W.nx=q.nx;W.ny=q.ny}W.on=1;W.s=vt/WR}
   on+=W.on;if(!W.on&&!i&&inp.gas)W.s+=(Math.max(W.s,55*Math.sqrt(c.power))-W.s)*H*6;W.r=(W.r||0)+W.s*H;
   const[wx,wy]=[r.x+rx,r.y+ry];for(const p of L.spikes)if(wx>p.x-8&&wx<p.x+p.w+8&&wy>p.y-34&&wy<p.y+10){if(c.tough){r.vx*=1-1.5*H;if(!p.z){p.z=1;r.vy-=90}}else return void(r.dead='spikes')}}
  // body: rider's head, rider's back, tail, nose, belly
- const hw=c.hw;for(const[n,lx,ly,rad,lim]of[['head',4,-50,9,30],['rider',-8,-30,8,300],['frame',-hw*.8,-14,5,700],['frame',hw*.72,-20,5,700],['frame',0,5,4,700]]){
+ const hw=c.hw;for(const[n,lx,ly,rad,lim]of[['head',3,-41,7,30],['rider',-8,-30,8,300],['frame',-hw*.8,-14,5,700],['frame',hw*.72,-20,5,700],['frame',0,5,4,700]]){
   const[rx,ry]=place(r,lx,ly);for(const q of touch(r,r.x+rx,r.y+ry,rad)){const v=bump(r,rx-q.nx*rad,ry-q.ny*rad,q,.18,.35);r.x+=q.nx*q.d*.35;r.y+=q.ny*q.d*.35;scrape=true;
    if(v>120)r.hits.push(v);
    if(v>lim&&!c.tough&&!(c.helmet&&(n=='head'||n=='rider'&&v<600)))return void(r.dead=n)}}
@@ -202,6 +208,7 @@ function step(r,inp){if(r.dead||r.done)return;const c=r.c,L=r.L;r.t+=H;r.hits.le
  const ad=1-H*.02;r.vx*=ad;r.vy*=ad;
  r.x+=r.vx*H;r.y+=r.vy*H;r.a+=r.w*H;
  // flips are counted from real rotation while airborne
+ if(r.air>.12)r.plant=false;
  if(on||scrape){if(r.air>.15&&on)r.land=r.air;r.air=0;r.spin=0}else{r.air+=H;r.spin+=r.w*H;if(Math.abs(r.spin)>5.4){r.flips++;r.flipped=r.spin>0?'Frontflip':'Backflip';r.spin-=Math.sign(r.spin)*2*Math.PI}}
  if(r.y>L.maxY+700)r.dead='fall';
  if(r.x+hw>L.finish&&on)r.done=true;

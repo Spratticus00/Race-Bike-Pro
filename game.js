@@ -15,7 +15,7 @@ let live=false,sgn=1,seen=0,roll=0,raw=0,asked=null,perms=null,rate=0,prevT=0,vi
 let side=.235;const cam={x:0,y:0,z:1},inp={gas:0,brake:0,lean:0,tilt:0,ang:0},held={};
 
 // Raise this with every release, together with version.json and the cache name in sw.js.
-const VERSION='1.6.1';
+const VERSION='1.7';
 const fresh=()=>{const r=newRide(Lv,BIKES[save.bike]);r.c.grav*=save.tune.grav;return r};
 // ---- the stage is always landscape; an upright phone gets the game drawn sideways ----
 // Landscape only. When the phone has turned its screen, the game is drawn straight. Only if the phone keeps its screen upright
@@ -71,7 +71,7 @@ function paintRide(now,dt){const w=LEVELS[li].w,sp=Math.hypot(ride.vx,ride.vy),k
  // Camera as measured from the reference clip: close when slow, wide when fast; the bike drifts from a quarter to a third of the way
  // across; and the view only climbs or drops once the bike nears the edge of its band, so jumps look high and landings low.
  const Z=[[0,1.12],[400,.94],[850,.87],[1200,.82],[1500,.77],[2300,.68]];let i=1;while(i<Z.length-1&&sp>Z[i][0])i++;const tz=Z[i-1][1]+(Z[i][1]-Z[i-1][1])*lim((sp-Z[i-1][0])/(Z[i][0]-Z[i-1][0]),0,1);
- cam.z+=(tz-cam.z)*k;side+=(lim(.235+Math.max(0,ride.vx)*.0001,.2,.37)-side)*k;vis+=(ride.lean-vis)*(1-Math.exp(-dt*9));
+ cam.z+=(tz-cam.z)*(1-Math.exp(-dt*(tz>cam.z?1.4:2.6)));side+=(lim(.235+Math.max(0,ride.vx)*.0001,.2,.37)-side)*k;vis+=(ride.lean-vis)*(1-Math.exp(-dt*9));
  const z=sc*cam.z,VH=Hh/z;cam.x=R0.x+(.5-side)*W/z;
  // lowest ground a little ahead, so a drop is seen before it arrives
  let low=-1e9;for(let u=0;u<=900;u+=150)for(const g of Lv.grid.get(Math.floor((ride.x+u)/120))||[])if(g.ny<-.4&&g.loop==null)low=Math.max(low,Math.min(g.y1,g.y2));if(low<-1e8)low=R0.y+30;low=Math.min(low,R0.y+VH*.5);
