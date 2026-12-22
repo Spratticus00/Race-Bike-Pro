@@ -300,8 +300,9 @@ function art(b,z){const key=b.i+'@'+z.toFixed(2);if(ART.has(key))return ART.get(
  ART.set(key,s);if(ART.size>14)ART.delete(ART.keys().next().value);return s}
 // draw a bike with its axle midpoint at the origin of x, in drawing units
 let fade=null;
-function drawBike(x,b,z,o={}){if(b.n=='Ghost'&&!o.solid){ // the whole Ghost Bike is drawn once, then laid down at 65%
-  const w=Math.ceil(BW*z),h=Math.ceil(BH*z);if(!fade)fade=document.createElement('canvas');if(fade.width!=w||fade.height!=h){fade.width=w;fade.height=h}const f=fade.getContext('2d');f.setTransform(1,0,0,1,0,0);f.clearRect(0,0,w,h);f.setTransform(z,0,0,z,OX*z,OY*z);drawBike(f,b,z,{...o,solid:1});const a=x.globalAlpha;x.globalAlpha=a*.65;x.imageSmoothingQuality='high';x.drawImage(fade,-OX,-OY,w/z,h/z);x.globalAlpha=a;return}
+function drawBike(x,b,z,o={}){const see=(o.alpha??1)*(b.n=='Ghost'?.65:1);
+ if(see<1&&!o.solid){ // a see-through bike is drawn whole first, then laid down once, so its parts never show through each other. The Ghost Bike is at 65%
+  const w=Math.ceil(BW*z),h=Math.ceil(BH*z);if(!fade)fade=document.createElement('canvas');if(fade.width!=w||fade.height!=h){fade.width=w;fade.height=h}const f=fade.getContext('2d');f.setTransform(1,0,0,1,0,0);f.clearRect(0,0,w,h);f.setTransform(z,0,0,z,OX*z,OY*z);drawBike(f,b,z,{...o,solid:1});const a=x.globalAlpha;x.globalAlpha=a*see;x.imageSmoothingQuality='high';x.drawImage(fade,-OX,-OY,w/z,h/z);x.globalAlpha=a;return}
  const s=art(b,z),i=s.pose(o.lean||0),D=(c)=>x.drawImage(c,-OX,-OY,BW,BH),r=o.r||[0,0];
  x.imageSmoothingQuality='high';D(s.back);if(!o.noRider)D(s.far[i]);
  for(const n of[0,1]){x.save();x.translate(n?s.hw:-s.hw,0);D(s.tyre);x.translate(-1,0);x.scale(.93*(s.fat?.92:1),s.fat?.92:1);x.rotate(r[n]);D(s.rim);x.restore()}

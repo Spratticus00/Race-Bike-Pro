@@ -188,6 +188,12 @@ function push(r,rx,ry,jx,jy,tw=1){r.vx+=jx;r.vy+=jy;r.w+=(rx*jy-ry*jx)/r.c.inert
 function bump(r,rx,ry,c,e,mu){const vx=r.vx-r.w*ry,vy=r.vy+r.w*rx,vn=vx*c.nx+vy*c.ny;if(vn>=0)return 0;
  const rn=rx*c.ny-ry*c.nx,j=-(1+e)*vn/(1+rn*rn/r.c.inertia);push(r,rx,ry,c.nx*j,c.ny*j);
  const tx=-c.ny,ty=c.nx,vt=vx*tx+vy*ty,rt=rx*ty-ry*tx,f=Math.max(-mu*j,Math.min(mu*j,-vt/(1+rt*rt/r.c.inertia)));push(r,rx,ry,tx*f,ty*f);return-vn}
+// The loop the bike is in, or about to ride into (within LOOP.near seconds of its foot), and the angle of the track there.
+const LOOP={near:.45,safe:.36,free:.62,lift:.24,pull:14,max:9,grip:700}; // seconds; tilt up to which the loop holds the bike; tilt at which it is fully on its own; highest wheelie while held (rad); how firmly it settles; fastest settling (rad/s); extra turning strength in a loop (rad/s2)
+// below the loop's middle, before its foot or after leaving it, the bike is still on the level road that runs under the loop
+const under=(r,l)=>{const i=r.L.loops.indexOf(l),dx=r.x-l.x;return r.y>l.y&&(r.ph[i]?dx>0:dx<0)};
+function loopNear(r){for(const l of r.L.loops){const dx=r.x-l.x,dy=r.y-l.y,d=Math.hypot(dx,dy);if(d<l.R)return under(r,l)?{l,in:1,slope:0}:d>l.R-75?{l,in:1,slope:Math.atan2(-dx,dy)}:null;
+ const way=-dx*Math.sign(r.vx);if(way>-10&&way<60+Math.abs(r.vx)*LOOP.near&&Math.abs(r.y-(l.y+l.R))<90)return{l,slope:0}}return null}
 const HEAD=[3,-36,5]; // the rider's head: position from the centre of mass, and radius
 // The finish is two endless lines from the foot of the flagpole: one straight up through the pole, one straight out to the right.
 // The run ends the moment the rider's head crosses either of them, from any side.
@@ -199,30 +205,40 @@ function finish(r){const[hx,hy]=place(r,HEAD[0],HEAD[1]),x=r.x+hx,y=r.y+hy,p=r.h
 // and a level phone stops the turn and leaves the bike at whatever angle it has reached. The same rule applies on the ground and in the air.
 const wrap=v=>Math.atan2(Math.sin(v),Math.cos(v));
 // Fitted to three runs off one ramp in the reference recording: phone level, fully back and fully forward.
-const TURN={top:3.62,gain:55,ease:17,ride:24,dead:.017,full:.26,level:.48,ground:.76,weight:.8}; // fastest turn (rad/s); strongest push (rad/s2); how quickly the turn follows the tilt (per second); how tightly the bike keeps to it; tilt ignored as hand shake; tilt for full speed; how gently the nose falls in the air with the phone level; share of that speed on one wheel; pull of the bike's weight on one wheel (rad/s)
+const TURN={top:3.62,gain:55,ease:17,ride:24,dead:.017,full:.26,level:.48,ground:.82,weight:.8}; // fastest turn (rad/s); strongest push (rad/s2); how quickly the turn follows the tilt (per second); how tightly the bike keeps to it; tilt ignored as hand shake; tilt for full speed; how gently the nose falls in the air with the phone level; share of that speed on one wheel; pull of the bike's weight on one wheel (rad/s)
 function follow(r,inp,on,scrape,pull){const c=r.c,sp=Math.sqrt(c.spin*900/c.inertia),ch=inp.chase||1,top=TURN.top*sp,A=TURN.gain*sp*ch,k0=TURN.ride,m=Math.abs(inp.ang),full=inp.full||TURN.full;
- const loop=r.L.loops.find(l=>Math.hypot(r.x-l.x,r.y-l.y)<l.R),back=r.wh[0].on,front=r.wh[1].on;
+ const loop=r.L.loops.find(l=>Math.hypot(r.x-l.x,r.y-l.y)<l.R&&!under(r,l)),back=r.wh[0].on,front=r.wh[1].on;
  // r.over: riding upside down on both wheels, with the body below the surface (ghost bikes)
  if(on==2){let nx=0,ny=0;for(const q of r.wh){nx+=q.nx;ny+=q.ny}r.over=-ny*Math.cos(r.a)+nx*Math.sin(r.a)<0;r.slope=r.a}
  else if(on){const q=r.wh[back?0:1];r.slope=Math.atan2(q.nx,-q.ny)+(r.over?Math.PI:0)+(loop?(back?-1:1)*(r.over?-1:1)*Math.asin(Math.min(1,c.hw/(loop.R-WR))):0)}
  const dead=on&&loop?.2:TURN.dead; // small unsteady tilts do not cost a loop
  let want=Math.sign(inp.ang)*top*Math.max(0,Math.min(1,(m-dead)/(full-TURN.dead))),weight=0;if(!on)want+=TURN.level*Math.max(0,1-m/.045); // gone by about two and a half degrees of tilt
+ // Riding into and around a loop, the bike settles onto the curve. An ordinary tilt raises the front wheel a little and no more; only a
+ // hard, deliberate lean takes the bike out of the loop's hold.
+ const near=!r.over&&loopNear(r),hold=near?Math.max(0,Math.min(1,(LOOP.free-m)/(LOOP.free-LOOP.safe))):0,E0=near?wrap(r.a-(on?r.slope:near.slope)):0,held=hold>0&&Math.abs(E0)<2;let settle=0;
+ if(held)settle=Math.max(-LOOP.max,Math.min(LOOP.max,((inp.ang<0?-LOOP.lift*Math.max(0,Math.min(1,(m-.06)/(LOOP.safe-.06))):0)-E0)*LOOP.pull));
+ if(held&&on)want=settle;
+ if(held&&!on&&loop){const lx=r.x-loop.x,ly=r.y-loop.y;want+=(settle+(lx*r.vy-ly*r.vx)/(lx*lx+ly*ly)-want)*hold}
  if(on){const E=wrap(r.a-r.slope);
   if(on==2&&want>=0||Math.abs(E)<.03&&want>=0){r.aim=r.a;r.av=r.w;if(on==2)r.w*=1-H*.8;return} // both wheels down and not leaning back: the track decides
   // leaning forward never lifts the back wheel off the ground: it only counts after a landing on the front wheel
   if(on==2)r.plant=true;if(r.plant&&want>0&&E>-.03)want=0;
-  // On one wheel the bike turns a little slower than in the air and its weight can be felt: raising the wheel starts slowly and gathers
-  // speed as the bike comes up, it balances when it stands on end, and past that it wants to go over. With the phone level the wheel
-  // comes down gently. (Fitted to the standing and riding wheelies in the reference recording.)
+  // On one wheel the bike turns a little slower than in the air. With the phone level the wheel comes down gently, or the bike goes on
+  // over once it is past standing on end.
   const arm=(c.hw*Math.cos(E)-(r.over?-HC:HC)*Math.sin(Math.abs(E)))/c.hw,side=Math.abs(E)>.02?Math.sign(E):Math.sign(want)||1;
-  want=want*TURN.ground-side*TURN.weight*sp*Math.cos(E)*Math.min(1,Math.abs(E)*8);
-  weight=side*G*c.grav*(loop?Math.max(0,Math.cos(r.slope)+(r.vx*r.vx+r.vy*r.vy)/(loop.R*G*c.grav)):1)*arm*c.hw/c.inertia*Math.min(1,Math.max(Math.abs(want)*.8,Math.abs(E)*20))-pull;
+  // The weight is only felt with the phone near level. Any real tilt turns the bike at one even speed through every angle, with no drag on the way over.
+  const ask=Math.max(0,Math.min(1,(m-dead)/(full-TURN.dead))),own=Math.sign(inp.ang)*top*ask*TURN.ground-side*TURN.weight*sp*Math.cos(E)*Math.min(1,Math.abs(E)*8)*Math.max(0,1-ask/.25);
+  want=held?settle*hold+own*(1-hold):own;
+  const light=loop?0:Math.min(.9,r.w*r.w*(c.hw*Math.sin(Math.abs(E))+(r.over?-HC:HC)*Math.cos(E))/(G*c.grav)); // swinging up onto its wheel, the bike presses less on the ground
+  weight=side*G*c.grav*(1-Math.max(0,light))*(loop?Math.max(0,Math.cos(r.slope)+(r.vx*r.vx+r.vy*r.vy)/(loop.R*G*c.grav)):1)*arm*c.hw/c.inertia*Math.min(1,Math.max(Math.abs(want)*.8,Math.abs(E)*20))-pull;
   if(on==2&&want>=0){r.aim=r.a;r.av=r.w;return}
   if(loop){const lx=r.x-loop.x,ly=r.y-loop.y;want+=(lx*r.vy-ly*r.vx)/(lx*lx+ly*ly)}} // on one wheel in a loop the bike still has to turn with the curve
- r.av+=Math.max(-A*H,Math.min(A*H,(want-r.av)*TURN.ease*ch*H));r.aim+=r.av*H;
+ // a fast loop turns the bike several times quicker than the rider can, so while held it may be turned that hard
+ const firm=held&&near.in?hold:0,A2=A+firm*LOOP.grip,cap=110+firm*LOOP.grip;
+ r.av+=Math.max(-A2*H,Math.min(A2*H,(want-r.av)*(TURN.ease*ch+firm*60)*H));r.aim+=r.av*H;
  // a knock can push the bike away from r.aim; then r.aim starts again from the bike instead of yanking it back
- let off=wrap(r.aim-r.a);if(Math.abs(off)>.25){r.aim=r.a+Math.sign(off)*.25;off=wrap(r.aim-r.a)}
- r.w+=(Math.max(-110,Math.min(110,off*k0*k0+(r.av-r.w)*2*k0))+weight)*H}
+ let off=wrap(r.aim-r.a);const lead=on&&!firm?.045:.25;if(Math.abs(off)>lead){r.aim=r.a+Math.sign(off)*lead;off=wrap(r.aim-r.a)}
+ r.w+=(Math.max(-cap,Math.min(cap,off*k0*k0+(r.av-r.w)*2*k0))+weight)*H}
 // inp: gas 0..1, brake 0..1, lean -1 (back) .. 1 (forward); or tilt with ang
 // one crash per run is forgiven on bikes with an extra chance: the bike is set back on its wheels where it last rode safely
 function step(r,inp){const c=r.c;step1(r,inp);
