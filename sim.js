@@ -10,7 +10,7 @@ const TOP=1650, POWER=430000, PUSH=1550; // top speed, engine power and stronges
 const NORMAL={power:1,force:1,brake:1,mass:1,hw:32,inertia:900,spin:1,damp:1,grip:3.2,grav:1,helmet:false,tough:false,ghost:false,reverse:false};
 const ABILITY={
  ACRO:{name:'Acro handling',txt:'Spins almost twice as fast',f:c=>{c.spin*=1.8;c.damp*=.95}},
- GHOST:{name:'Ghost phasing',txt:'Rides through violet spectral ground',f:c=>{c.ghost=true}},
+ GHOST:{name:'Ghost phasing',txt:'Rider passes through the track, so it can ride upside down; also rides through violet ground',f:c=>{c.ghost=true}},
  HOG:{name:'Hog geometry',txt:'Long wheelbase: steady, slow to turn over',f:c=>{c.hw=47;c.inertia*=1.55}},
  INDESTRUCTIBLE:{name:'Indestructible',txt:'Crashes never break bike or rider',f:c=>{c.tough=true}},
  SUPER_HELMET:{name:'Super helmet',txt:'Head hits do not end the run',f:c=>{c.helmet=true}},
@@ -113,7 +113,7 @@ function build(txt){
  for(const s of seg){const n=starts.get(s.k+':'+s.x2.toFixed(2)+','+s.y2.toFixed(2));const out=n?(n.x2-n.x1)*s.nx+(n.y2-n.y1)*s.ny<-1e-3*n.q:s.loop==null;s.p2=out;if(n&&!out)n.p1=false}
  const finish=x-420;to(x+1500,y);lines.push({p:cur,thin:false});add(x,y,x,y-900);
  const grid=new Map();for(const s of seg)for(let c=Math.floor((Math.min(s.x1,s.x2)-30)/120);c<=Math.floor((Math.max(s.x1,s.x2)+30)/120);c++){if(!grid.has(c))grid.set(c,[]);grid.get(c).push(s)}
- return{seg,grid,lines,loops,spikes,veils,finish,maxY:Math.max(...seg.map(s=>Math.max(s.y1,s.y2)).filter((v,i)=>seg[i].ny<-.3)),minY:Math.min(...lines.flatMap(l=>l.p.map(p=>p[1])))};
+ return{seg,grid,lines,loops,spikes,veils,finish,finishY:y,maxY:Math.max(...seg.map(s=>Math.max(s.y1,s.y2)).filter((v,i)=>seg[i].ny<-.3)),minY:Math.min(...lines.flatMap(l=>l.p.map(p=>p[1])))};
 }
 function newRide(L,b){const c=config(b);
  return{L,b,c,x:0,y:-WR-HC+REST,vx:0,vy:0,a:0,w:0,t:0,ph:L.loops.map(()=>0),wh:[{s:0,on:0,nx:0,ny:-1},{s:0,on:0,nx:0,ny:-1}],plant:true,aim:0,av:0,spin:0,flips:0,air:0,lean:0,dead:null,done:false,hits:[]}}
@@ -135,6 +135,12 @@ function push(r,rx,ry,jx,jy,tw=1){r.vx+=jx;r.vy+=jy;r.w+=(rx*jy-ry*jx)/r.c.inert
 function bump(r,rx,ry,c,e,mu){const vx=r.vx-r.w*ry,vy=r.vy+r.w*rx,vn=vx*c.nx+vy*c.ny;if(vn>=0)return 0;
  const rn=rx*c.ny-ry*c.nx,j=-(1+e)*vn/(1+rn*rn/r.c.inertia);push(r,rx,ry,c.nx*j,c.ny*j);
  const tx=-c.ny,ty=c.nx,vt=vx*tx+vy*ty,rt=rx*ty-ry*tx,f=Math.max(-mu*j,Math.min(mu*j,-vt/(1+rt*rt/r.c.inertia)));push(r,rx,ry,tx*f,ty*f);return-vn}
+const HEAD=[3,-36,5]; // the rider's head: position from the centre of mass, and radius
+// The finish is two endless lines from the foot of the flagpole: one straight up through the pole, one straight out to the right.
+// The run ends the moment the rider's head crosses either of them, from any side.
+function finish(r){const[hx,hy]=place(r,HEAD[0],HEAD[1]),x=r.x+hx,y=r.y+hy,p=r.head,{finish:fx,finishY:fy}=r.L;r.head=[x,y];if(!p)return false;
+ const cut=(a,b,c)=>(a-c)*(b-c)<=0&&a!==b?(c-a)/(b-a):-1,u=cut(p[0],x,fx),v=cut(p[1],y,fy);
+ return r.done=u>=0&&p[1]+(y-p[1])*u<=fy||v>=0&&p[0]+(x-p[0])*v>=fx||x>=fx&&Math.abs(y-fy)<=HEAD[2]+1} // landing on the head beyond the pole counts as crossing the ground line
 // ---- motion control: how far the phone is tilted sets how FAST the bike turns, not the angle it turns to ----
 // inp.ang is the phone's roll (minus back, plus forward, radians). A soft tilt gives a soft turn, a little more gives full speed,
 // and a level phone stops the turn and leaves the bike at whatever angle it has reached. The same rule applies on the ground and in the air.
@@ -143,7 +149,9 @@ const wrap=v=>Math.atan2(Math.sin(v),Math.cos(v));
 const TURN={top:3.62,gain:55,ease:17,ride:24,dead:.017,full:.26,level:.48,ground:.76,weight:.8}; // fastest turn (rad/s); strongest push (rad/s2); how quickly the turn follows the tilt (per second); how tightly the bike keeps to it; tilt ignored as hand shake; tilt for full speed; how gently the nose falls in the air with the phone level; share of that speed on one wheel; pull of the bike's weight on one wheel (rad/s)
 function follow(r,inp,on,scrape,pull){const c=r.c,sp=Math.sqrt(c.spin*900/c.inertia),ch=inp.chase||1,top=TURN.top*sp,A=TURN.gain*sp*ch,k0=TURN.ride,m=Math.abs(inp.ang),full=inp.full||TURN.full;
  const loop=r.L.loops.find(l=>Math.hypot(r.x-l.x,r.y-l.y)<l.R),back=r.wh[0].on,front=r.wh[1].on;
- if(on==2)r.slope=r.a;else if(on){const q=r.wh[back?0:1];r.slope=Math.atan2(q.nx,-q.ny)+(loop?(back?-1:1)*Math.asin(Math.min(1,c.hw/(loop.R-WR))):0)}
+ // r.over: riding upside down on both wheels, with the body below the surface (ghost bikes)
+ if(on==2){let nx=0,ny=0;for(const q of r.wh){nx+=q.nx;ny+=q.ny}r.over=-ny*Math.cos(r.a)+nx*Math.sin(r.a)<0;r.slope=r.a}
+ else if(on){const q=r.wh[back?0:1];r.slope=Math.atan2(q.nx,-q.ny)+(r.over?Math.PI:0)+(loop?(back?-1:1)*(r.over?-1:1)*Math.asin(Math.min(1,c.hw/(loop.R-WR))):0)}
  const dead=on&&loop?.2:TURN.dead; // small unsteady tilts do not cost a loop
  let want=Math.sign(inp.ang)*top*Math.max(0,Math.min(1,(m-dead)/(full-TURN.dead))),weight=0;if(!on)want+=TURN.level*Math.max(0,1-m/.045); // gone by about two and a half degrees of tilt
  if(on){const E=wrap(r.a-r.slope);
@@ -153,7 +161,7 @@ function follow(r,inp,on,scrape,pull){const c=r.c,sp=Math.sqrt(c.spin*900/c.iner
   // On one wheel the bike turns a little slower than in the air and its weight can be felt: raising the wheel starts slowly and gathers
   // speed as the bike comes up, it balances when it stands on end, and past that it wants to go over. With the phone level the wheel
   // comes down gently. (Fitted to the standing and riding wheelies in the reference recording.)
-  const arm=(c.hw*Math.cos(E)-HC*Math.sin(Math.abs(E)))/c.hw,side=Math.abs(E)>.02?Math.sign(E):Math.sign(want)||1;
+  const arm=(c.hw*Math.cos(E)-(r.over?-HC:HC)*Math.sin(Math.abs(E)))/c.hw,side=Math.abs(E)>.02?Math.sign(E):Math.sign(want)||1;
   want=want*TURN.ground-side*TURN.weight*sp*Math.cos(E)*Math.min(1,Math.abs(E)*8);
   weight=side*G*c.grav*(loop?Math.max(0,Math.cos(r.slope)+(r.vx*r.vx+r.vy*r.vy)/(loop.R*G*c.grav)):1)*arm*c.hw/c.inertia*Math.min(1,Math.max(Math.abs(want)*.8,Math.abs(E)*20))-pull;
   if(on==2&&want>=0){r.aim=r.a;r.av=r.w;return}
@@ -186,15 +194,15 @@ function step(r,inp){if(r.dead||r.done)return;
    if(q.d>D){D=q.d;W.nx=q.nx;W.ny=q.ny}W.on=1;W.s=vt/WR}
   on+=W.on;if(!W.on&&!i&&inp.gas)W.s+=(Math.max(W.s,55*Math.sqrt(c.power))-W.s)*H*6;W.r=(W.r||0)+W.s*H;
   const[wx,wy]=[r.x+rx,r.y+ry];for(const p of L.spikes)if(wx>p.x-8&&wx<p.x+p.w+8&&wy>p.y-34&&wy<p.y+10){if(c.tough){r.vx*=1-1.5*H;if(!p.z){p.z=1;r.vy-=90}}else return void(r.dead='spikes')}}
- // body: rider's head, rider's back, tail, nose, belly
- const hw=c.hw;for(const[n,lx,ly,rad,lim]of[['head',3,-41,7,30],['rider',-8,-30,8,300],['frame',-hw*.8,-14,5,700],['frame',hw*.72,-20,5,700],['frame',0,5,4,700]]){
-  const[rx,ry]=place(r,lx,ly);for(const q of touch(r,r.x+rx,r.y+ry,rad)){const v=bump(r,rx-q.nx*rad,ry-q.ny*rad,q,.18,.35);r.x+=q.nx*q.d*.35;r.y+=q.ny*q.d*.35;scrape=true;
-   if(v>120)r.hits.push(v);
-   if(v>lim&&!c.tough&&!(c.helmet&&(n=='head'||n=='rider'&&v<600)))return void(r.dead=n)}}
+ // Only the wheels and the rider's head can touch anything. The frame and the rider's body pass straight through track and obstacles.
+ // A ghost rider's head passes through as well, so a ghost bike can ride along upside down on its two wheels.
+ if(!c.ghost){const[hx,hy,rad]=HEAD,[rx,ry]=place(r,hx,hy);for(const q of touch(r,r.x+rx,r.y+ry,rad)){
+   if(!c.tough&&!c.helmet)return void(finish(r)||(r.dead='head'));
+   const v=bump(r,rx-q.nx*rad,ry-q.ny*rad,q,.18,.35);r.x+=q.nx*q.d*.35;r.y+=q.ny*q.d*.35;scrape=true;if(v>120)r.hits.push(v)}}
  // rotation: torque from the rider, more leverage while a wheel is on the ground
  // (sitting back must beat the weight on the front wheel; past the balance point the rider has to ease off)
  if(inp.tilt)follow(r,inp,on,scrape,pull);else{r.lift=null;
-  const lift=G*c.grav*hw*(r.lean<0?1.06+.14*c.spin:on==2?.62:.9),tq=r.lean*(on?lift:scrape?26000:15000*c.spin);
+  const lift=G*c.grav*c.hw*(r.lean<0?1.06+.14*c.spin:on==2?.62:.9),tq=r.lean*(on?lift:scrape?26000:15000*c.spin);
   r.w+=tq/c.inertia*H;r.w*=1-H*(on==2?.8:4.6)*c.damp}
  // In a loop the bike also has to be turned head over heels. Left alone, that steals speed on the way in and hands it back in a
  // lump on the way out. Here speed in a loop changes only through the engine, the brakes and the climb, so it leaves as it entered.
@@ -208,9 +216,9 @@ function step(r,inp){if(r.dead||r.done)return;
  const ad=1-H*.02;r.vx*=ad;r.vy*=ad;
  r.x+=r.vx*H;r.y+=r.vy*H;r.a+=r.w*H;
  // flips are counted from real rotation while airborne
- if(r.air>.12)r.plant=false;
+ if(r.air>.12)r.plant=r.over=false;
  if(on||scrape){if(r.air>.15&&on)r.land=r.air;r.air=0;r.spin=0}else{r.air+=H;r.spin+=r.w*H;if(Math.abs(r.spin)>5.4){r.flips++;r.flipped=r.spin>0?'Frontflip':'Backflip';r.spin-=Math.sign(r.spin)*2*Math.PI}}
  if(r.y>L.maxY+700)r.dead='fall';
- if(r.x+hw>L.finish&&on)r.done=true;
+ finish(r);
 }
 if(typeof module!='undefined')module.exports={TOP,TURN,BIKES,LEVELS,ABILITY,build,newRide,step,config,H,G,WR,HC,touch};
