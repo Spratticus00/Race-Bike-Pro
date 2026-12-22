@@ -14,7 +14,7 @@ let live=false,sgn=1,seen=0,roll=0,raw=0,asked=null,perms=null,rate=0,prevT=0,vi
 let side=.235;const cam={x:0,y:0,z:1},inp={gas:0,brake:0,lean:0,tilt:0,ang:0},held={};
 
 // Raise this with every release, together with version.json and the cache name in sw.js.
-const VERSION='1.5';
+const VERSION='1.6';
 const fresh=()=>{const r=newRide(Lv,BIKES[save.bike]);r.c.grav*=save.tune.grav;return r};
 // ---- the stage is always landscape; an upright phone gets the game drawn sideways ----
 // Landscape only. When the phone has turned its screen, the game is drawn straight. Only if the phone keeps its screen upright
@@ -146,14 +146,14 @@ addEventListener('devicemotion',e=>{const a=e.accelerationIncludingGravity;if(!s
  const run=mode=='ride'&&going,now=performance.now();if(!run&&Math.abs(a.x)>1.5)sgn=Math.sign(a.x);
  if(Math.hypot(a.x,a.y)>2.5){const t=Math.atan2(a.y*sgn,a.x*sgn);raw=run?raw+Math.atan2(Math.sin(t-raw),Math.cos(t-raw)):t} // keeps counting past upside down
  const t=raw-save.zero;if(!run&&Math.abs(t-roll)>3)roll=t;const ms=Math.min(100,now-seen);seen=now;rate+=((t-prevT)/Math.max(ms,4)*1000-rate)*(1-Math.exp(-ms/90));prevT=t;roll+=(t-roll)*(1-Math.exp(-ms/(26+70/(1+Math.abs(rate)*1.6))));
- if(held.lb||held.lf)return;inp.tilt=1;inp.ang=roll*save.tune.tilt;inp.full=.35*save.tune.flip;inp.chase=save.tune.chase;inp.lean=lim(roll/.6,-1,1)});
+ if(held.lb||held.lf)return;inp.tilt=1;inp.ang=roll*save.tune.tilt;inp.full=.26*save.tune.flip;inp.chase=save.tune.chase;inp.lean=lim(roll/.6,-1,1)});
 // phones that need a yes for motion are asked at most once per launch, from a tap
 function tiltOn(){save.tilt=true;store();return live?Promise.resolve():asked||(asked=ask())}
 async function ask(){try{if(perms&&!save.okd){await perms.request(['motion']);save.okd=1;store()}if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission&&await DeviceMotionEvent.requestPermission()!='granted')throw 0}catch(e){return ctl('Motion access was not given, so the lean buttons are on. To be asked again, close the game fully and reopen it.')}
  setTimeout(()=>{if(!live){asked=null;ctl('No motion is arriving here, so the lean buttons are on. Motion works in your phone’s browser and in the installed app.')}},2000)}
 const ROWS=[['tilt','Tilt sensitivity',.5,2],['chase','Tilt quickness',.5,2],['flip','Full spin at',.5,2.5],['grav','Gravity',.6,1.3]];
 function ctl(m){$('tilt').textContent=save.tilt&&live?'Motion: on':'Motion: off';$('tn').textContent=m||(live?'Roll the phone like a steering wheel. A soft tilt turns the bike slowly, more tilt turns it faster, and level stops the turn. Small tilts count, so hold the phone how you like to play and tap Set level.':'Turn motion on to lean by rolling the phone. Until then, use the lean buttons.');
- $('rows').innerHTML=ROWS.map(([k,n])=>`<div><span>${n}</span><button data-k="${k}" data-d="-.05" aria-label="Less ${n}">−</button><output>${k=='flip'?Math.round(save.tune.flip*20)+'°':Math.round(save.tune[k]*100)+'%'}</output><button data-k="${k}" data-d=".05" aria-label="More ${n}">+</button></div>`).join('');$('level').disabled=!live}
+ $('rows').innerHTML=ROWS.map(([k,n])=>`<div><span>${n}</span><button data-k="${k}" data-d="-.05" aria-label="Less ${n}">−</button><output>${k=='flip'?Math.round(save.tune.flip*15)+'°':Math.round(save.tune[k]*100)+'%'}</output><button data-k="${k}" data-d=".05" aria-label="More ${n}">+</button></div>`).join('');$('level').disabled=!live}
 $('rows').onclick=e=>{const d=e.target.dataset;if(!d.k)return;const r=ROWS.find(q=>q[0]==d.k);save.tune[d.k]=Math.round(lim(save.tune[d.k]+ +d.d,r[2],r[3])*100)/100;store();ctl()};
 $('set').onclick=()=>{ctl();$('level').textContent='Set level';$('ctl').hidden=false};$('done').onclick=()=>$('ctl').hidden=true;$('reset').onclick=()=>{save.tune={...TUNE};save.zero=0;store();ctl()};
 $('level').onclick=()=>{save.zero=lim(raw,-.6,.6);store();$('level').textContent='Level set'};

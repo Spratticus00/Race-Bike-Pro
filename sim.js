@@ -1,6 +1,6 @@
 // ===== SIMULATION: no drawing in here. Units: 1 px. y points down. =====
 // Every bike is one rigid body with two wheels fixed solidly to it: no suspension. All motion comes from forces.
-const G=684, H=1/420, WR=15, HC=13; // gravity, time step, wheel radius, centre of mass above the axles
+const G=695, H=1/420, WR=15, HC=13; // gravity, time step, wheel radius, centre of mass above the axles
 const GIVE=2.5, REST=.6; // the tyre's own tiny give, too small to see: it lets the solver measure how hard each wheel presses
 // Measured from the reference clip, with the 64 px wheelbase as the ruler: gravity 684, and an engine of constant power that
 // takes a standard bike to about 500 in half a second and 1040 in a second and a half.
@@ -139,12 +139,13 @@ function bump(r,rx,ry,c,e,mu){const vx=r.vx-r.w*ry,vy=r.vy+r.w*rx,vn=vx*c.nx+vy*
 // inp.ang is the phone's roll (minus back, plus forward, radians). A soft tilt gives a soft turn, a little more gives full speed,
 // and a level phone stops the turn and leaves the bike at whatever angle it has reached. The same rule applies on the ground and in the air.
 const wrap=v=>Math.atan2(Math.sin(v),Math.cos(v));
-const TURN={top:3.6,gain:17,ease:13,ride:20,dead:.02,full:.35,drop:2.8}; // fastest turn (rad/s); how quickly it is reached (rad/s2); softness of the change; how tightly the bike keeps to it; tilt ignored as hand shake; tilt for full speed; speed a raised wheel comes down with the phone level
+// Fitted to three runs off one ramp in the reference recording: phone level, fully back and fully forward.
+const TURN={top:3.62,gain:55,ease:17,ride:24,dead:.017,full:.26,level:.48,drop:2.8}; // fastest turn (rad/s); strongest push (rad/s2); how quickly the turn follows the tilt (per second); how tightly the bike keeps to it; tilt ignored as hand shake; tilt for full speed; how gently the nose falls in the air with the phone level; speed a raised wheel comes down with the phone level
 function follow(r,inp,on,scrape,pull){const c=r.c,sp=Math.sqrt(c.spin*900/c.inertia),ch=inp.chase||1,top=TURN.top*sp,A=TURN.gain*sp*ch,k0=TURN.ride,m=Math.abs(inp.ang),full=inp.full||TURN.full;
  const loop=r.L.loops.find(l=>Math.hypot(r.x-l.x,r.y-l.y)<l.R),back=r.wh[0].on,front=r.wh[1].on;
  if(on==2)r.slope=r.a;else if(on){const q=r.wh[back?0:1];r.slope=Math.atan2(q.nx,-q.ny)+(loop?(back?-1:1)*Math.asin(Math.min(1,c.hw/(loop.R-WR))):0)}
  const dead=on&&loop?.2:TURN.dead; // small unsteady tilts do not cost a loop
- let want=Math.sign(inp.ang)*top*Math.max(0,Math.min(1,(m-dead)/(full-TURN.dead))),weight=0;
+ let want=Math.sign(inp.ang)*top*Math.max(0,Math.min(1,(m-dead)/(full-TURN.dead))),weight=0;if(!on)want+=TURN.level*Math.max(0,1-m/.045); // gone by about two and a half degrees of tilt
  if(on){const E=wrap(r.a-r.slope);
   if(on==2&&want>=0||Math.abs(E)<.03&&want>=0){r.aim=r.a;r.av=r.w;if(on==2)r.w*=1-H*.8;return} // both wheels down and not leaning back: the track decides
   // on one wheel: the bike's own weight and the engine's pull are cancelled, so a tilt turns it exactly as it would in the air.
