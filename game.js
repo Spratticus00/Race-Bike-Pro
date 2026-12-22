@@ -6,16 +6,21 @@ try{save={...save,...JSON.parse(localStorage.getItem('race-bike-pro')||'{}')}}ca
 // first run of 1.1: bring over the player's own tilt settings from Moto Race, which lives at the same web address
 if(!save.v11){save.v11=1;save.tune.flip=1;try{const m=JSON.parse(localStorage.getItem('newt2')||'{}'),t=m.tune;if(t){if(t.tilt)save.tune.tilt=t.tilt;if(t.chase)save.tune.chase=t.chase;if(t.flip)save.tune.flip=Math.max(.6,Math.min(1,t.flip*35/25))}if(m.zero)save.zero=m.zero}catch(e){}}
 const store=()=>{try{localStorage.setItem('race-bike-pro',JSON.stringify(save))}catch(e){}};
-let W=1,Hh=1,dpr=1,sc=1,mode='garage',li=0,Lv=build(LEVELS[0].t),ride=newRide(Lv,BIKES[save.bike]),going=false,acc=0,last=0,rec=[],parts=[],fling=null,msgT=0,deadT=0,shake=0,wob=0;
+let W=1,Hh=1,dpr=1,sc=1,mode='garage',li=0,Lv=build(LEVELS[0].t),ride=newRide(Lv,BIKES[save.bike]),going=false,acc=0,last=0,rec=[],parts=[],fling=null,msgT=0,deadT=0,wob=0;
 let live=false,sgn=1,seen=0,roll=0,raw=0,asked=null,perms=null,rate=0,prevT=0,vis=0;const P0={x:0,y:0,a:0},R0={x:0,y:0,a:0};
 let ahead=60;const cam={x:0,y:0,z:1},inp={gas:0,brake:0,lean:0,tilt:0,ang:0},held={};
 
 // Raise this with every release, together with version.json and the cache name in sw.js.
-const VERSION='1.1';
+const VERSION='1.2';
 const fresh=()=>{const r=newRide(Lv,BIKES[save.bike]);r.c.grav*=save.tune.grav;return r};
 // ---- the stage is always landscape; an upright phone gets the game drawn sideways ----
-let was='';function fit(){const app=matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches||navigator.standalone,w=innerWidth,h=app?Math.max(innerHeight,$('vh').offsetHeight):innerHeight,up=h>w&&matchMedia('(pointer:coarse)').matches,s=$('stage');
- if(up){if(was!='up')s.classList.toggle('other',was=='wide'&&live&&sgn<0);s.classList.add('up'); // if the screen turned upright mid-ride, keep facing the same way
+// Landscape only. When the phone has turned its screen, the game is drawn straight. Only if the phone keeps its screen upright
+// (rotation locked) is the game laid along the long side. The screen's own orientation decides, never a page height, which phones report late.
+let was='',seenSize='';const portrait=()=>matchMedia('(orientation:portrait)').matches;
+function fit(){const app=matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches||navigator.standalone,pt=portrait(),up=pt&&matchMedia('(pointer:coarse)').matches,s=$('stage'),lo=Math.min(screen.width,screen.height),hi=Math.max(screen.width,screen.height);
+ let w=innerWidth,h=innerHeight;if(pt!=h>w&&up){const q=w;w=h;h=q} // sizes still from before the turn
+ if(app){h=Math.max(h,Math.min($('vh').offsetHeight,h+110));if(navigator.standalone){const W2=pt?lo:hi,H2=pt?hi:lo;if(Math.abs(W2-w)<=110)w=Math.max(w,W2);if(Math.abs(H2-h)<=110)h=Math.max(h,H2)}} // installed iPhone apps under-report their size at first
+ if(up){if(was!='up')s.classList.toggle('other',was=='wide'&&live&&sgn<0);s.classList.add('up');
   s.style.cssText=`width:${h}px;height:${w}px;transform:${s.classList.contains('other')?`translateY(${h}px) rotate(-90deg)`:`translateX(${w}px) rotate(90deg)`}`}
  else{s.className='';if(h>w){const q=Math.round(w*.52);s.style.cssText=`width:${w}px;height:${q}px;top:${(h-q)/2|0}px`}else s.style.cssText=`width:${w}px;height:${h}px`}
  was=up?'up':'wide';if(s.clientWidth==W&&s.clientHeight==Hh)return;
@@ -59,7 +64,7 @@ function bikeAt(b,X,Y,a,o,z){x.save();x.translate(X,Y);x.rotate(a);x.translate(0
 
 // ---- one frame ----
 function paintRide(now,dt){const w=LEVELS[li].w,sp=Math.hypot(ride.vx,ride.vy),tz=lim(1.12-sp/2600,.72,1.12);cam.z+=(tz-cam.z)*Math.min(1,dt*2);vis+=(ride.lean-vis)*(1-Math.exp(-dt*9));ahead+=(lim(ride.vx*.2,-60,190)+60-ahead)*(1-Math.exp(-dt*2.2));cam.x=R0.x+ahead;const ty=R0.y-22,gap=ty-cam.y;cam.y+=gap*(1-Math.exp(-dt*(4+Math.min(8,Math.abs(gap)/40))));
- x.setTransform(dpr,0,0,dpr,0,0);sky(w,cam.x,cam.y);shake*=.88;const z=sc*cam.z;x.save();x.translate(W*.42+Math.sin(now)*shake,Hh*.58+Math.cos(now*1.3)*shake);x.scale(z,z);x.translate(-cam.x,-cam.y);ground(w);
+ x.setTransform(dpr,0,0,dpr,0,0);sky(w,cam.x,cam.y);const z=sc*cam.z;x.save();x.translate(W*.42,Hh*.58);x.scale(z,z);x.translate(-cam.x,-cam.y);ground(w);
  const G2=save.ghost[li],zz=Math.max(1,Math.round(sc*dpr*.55*4)/4);
  if(G2&&going&&mode=='ride'){const q=G2.p[Math.floor(ride.t*20)];if(q){x.globalAlpha=.32;bikeAt(BIKES[G2.b],q[0],q[1],q[2]/100,{},zz);x.globalAlpha=1}}
  if(Lv.veils.length&&!ride.c.ghost)veils(now);
@@ -78,7 +83,6 @@ let fc=0;function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
   if(mode=='ride'){if(!going&&(inp.gas||ride.c.reverse&&inp.brake)){going=true;say('')}
    acc+=dt;while(acc>=H){acc-=H;const t0=ride.t,f0=ride.flips;P0.x=ride.x;P0.y=ride.y;P0.a=ride.a;step(ride,going?inp:{...inp,gas:0,brake:ride.c.reverse?0:1});if(!going)ride.t=0;else if(Math.floor(t0*20)!=Math.floor(ride.t*20)||!rec.length)rec.push([Math.round(ride.x*10)/10,Math.round(ride.y*10)/10,Math.round(ride.a*100)]);
     if(ride.flips>f0){say(ride.flipped+'!');tone(700,.2)}
-    for(const h of ride.hits)if(h>330){shake=Math.min(7,h/110);puff(ride.x,ride.y+26,5,'#fff6e2')}
     if(ride.dead||ride.done)break}
    if(inp.gas&&ride.wh[0].on&&fc%3==0){const p=place(ride,-ride.c.hw,HC+WR);parts.push({x:ride.x+p[0],y:ride.y+p[1],vx:ride.vx*.2-40,vy:-30-Math.random()*60,g:160,r:2+Math.random()*3,t:.45,c:TH[LEVELS[li].w].top,grow:1})}
    if(has(ride.b,'SUPER')||has(ride.b,'ULTRA'))if(inp.gas&&fc%2==0){const p=place(ride,-ride.c.hw-26,-6);parts.push({x:ride.x+p[0],y:ride.y+p[1],vx:ride.vx*.4,vy:ride.vy*.4,g:0,r:4+Math.random()*3,t:.3,c:fc%4?'#ff8a1f':'#ffe27a'})}
@@ -88,6 +92,7 @@ let fc=0;function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
   {const u=mode=='ride'?acc/H:1;R0.x=P0.x+(ride.x-P0.x)*u;R0.y=P0.y+(ride.y-P0.y)*u;R0.a=P0.a+(ride.a-P0.a)*u}
   if(mode!='pause'&&mode!='end')paintRide(now,dt);else if(mode=='end')paintRide(now,dt*.6);
   $('time').textContent=ride.t.toFixed(2);if(fc%6==0)$('prog').firstChild.style.width=lim(ride.x/Lv.finish*100,0,100)+'%';if(msgT>0&&(msgT-=dt)<=0)$('msg').textContent=''}
+ if(fc%20==0){const k=innerWidth+'x'+innerHeight+portrait();if(k!=seenSize){seenSize=k;fit()}} // catches a turn even if the phone never announces it
  fc++;requestAnimationFrame(frame)}
 const puff=(X,Y,n,c)=>{for(let i=0;i<n;i++)parts.push({x:X,y:Y,vx:(Math.random()-.5)*220,vy:-Math.random()*150,g:300,r:2+Math.random()*4,t:.5,c})};
 const say=(t,s=1.3)=>{$('msg').textContent=t;msgT=t?s:0};
@@ -95,7 +100,7 @@ const say=(t,s=1.3)=>{$('msg').textContent=t;msgT=t?s:0};
 // ---- flow ----
 const WHY={head:'Rider hit head first',rider:'Rider hit the track',frame:'The frame took the hit',spikes:'Spiked',fall:'Fell off the track'};
 function start(i){li=i;Lv=build(LEVELS[i].t);ride=fresh();going=false;acc=0;rec=[];parts=[];fling=null;deadT=0;mode='ride';ahead=60;vis=0;for(const q of[P0,R0]){q.x=ride.x;q.y=ride.y;q.a=ride.a}cam.x=ride.x+60;cam.y=ride.y-22;cam.z=1.1;for(const s of['garage','tracks','over'])$(s).hidden=true;$('hud').hidden=false;say('Hold gas to start',99);sync()}
-function crash(){mode='dead';deadT=0;hush();tone(110,.45);shake=9;puff(ride.x,ride.y,16,'#ffb63d');const p=place(ride,-6,-36);if(ride.dead!='fall'&&!(ride.c.helmet&&ride.dead=='frame'))fling={x:ride.x+p[0],y:ride.y+p[1],vx:ride.vx*.8+40,vy:Math.min(ride.vy*.4,0)-170,w:7,a:ride.a};say(WHY[ride.dead]+'. Tap to retry',99)}
+function crash(){mode='dead';deadT=0;hush();tone(110,.45);puff(ride.x,ride.y,16,'#ffb63d');const p=place(ride,-6,-36);if(ride.dead!='fall'&&!(ride.c.helmet&&ride.dead=='frame'))fling={x:ride.x+p[0],y:ride.y+p[1],vx:ride.vx*.8+40,vy:Math.min(ride.vy*.4,0)-170,w:7,a:ride.a};say(WHY[ride.dead]+'. Tap to retry',99)}
 function finish(){mode='end';hush();tone(520,.15);setTimeout(()=>tone(780,.3),130);const t=ride.t,n=stars(li,t,ride.flips),old=save.best[li],nb=!old||t<old;save.star[li]=Math.max(save.star[li]||0,n);if(nb){save.best[li]=t;save.ghost[li]={b:save.bike,p:rec}}store();say('');$('ot').textContent=nb&&old?'New best':'Finished';$('os').textContent='★'.repeat(n)+'☆'.repeat(3-n);
  const need=n==3?'':LEVELS[li].flip&&!ride.flips&&t<=PAR[li]*1.06?'Land a flip for the third star.':`Three stars: ${(PAR[li]*1.06).toFixed(2)}${LEVELS[li].flip?' and a flip':''}`;$('op').textContent=`${t.toFixed(2)} seconds${ride.flips?', '+ride.flips+(ride.flips>1?' flips':' flip'):''}${nb?'':', best '+old.toFixed(2)}\n${need}`;$('or').textContent='Retry';$('on').hidden=li==LEVELS.length-1;$('on').textContent='Next';setTimeout(()=>{if(mode=='end')$('over').hidden=false},650)}
 function pause(){if(mode!='ride')return;mode='pause';hush();$('ot').textContent='Paused';$('os').textContent='';$('op').textContent=LEVELS[li].n+' on the '+ride.b.n+' bike';$('on').hidden=false;$('on').textContent='Resume';$('over').hidden=false}
@@ -150,10 +155,19 @@ function tone(f,d){if(!ac||save.mute)return;const o=ac.createOscillator(),v=ac.c
 const st=()=>$('snd').textContent=save.mute?'Sound: off':'Sound: on';st();$('snd').onclick=()=>{save.mute=!save.mute;store();st();save.mute?hush():wake()};
 
 if(!BIKES[save.bike])save.bike=0;fit();pick(save.bike,true);thumbs();requestAnimationFrame(frame);
-$('ver').textContent='Version '+VERSION;
+$('ver').textContent=$('hv').textContent='Version '+VERSION;
 // ---- installed app: landscape lock where the phone allows it, offline copy, and an Update button ----
 const wide=()=>{try{const q=screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape');if(q&&q.catch)q.catch(()=>{})}catch(e){}};wide();addEventListener('pointerdown',wide,{once:true});
 if(!window.claude&&location.protocol.startsWith('http')){if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
  const check=async()=>{try{const v=(await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json()).version;if(typeof v=='string'&&v!=VERSION){$('upd').textContent='Update to '+v.slice(0,12);$('upd').hidden=false}}catch(e){}};check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});$('upd').onclick=()=>location.reload()}
+// ---- full screen: automatic on the first tap where the phone allows it, plus a button ----
+{const d=document,el=d.documentElement,req=el.requestFullscreen||el.webkitRequestFullscreen,isApp=()=>matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches||navigator.standalone,cur=()=>d.fullscreenElement||d.webkitFullscreenElement,can=!!req&&(d.fullscreenEnabled||d.webkitFullscreenEnabled);
+ const enter=async()=>{if(!can||cur())return;try{await req.call(el,{navigationUI:'hide'});wide()}catch(e){}},upd=()=>{$('full').hidden=!can||isApp()&&!cur();$('full').textContent=cur()?'Exit full screen':'Full screen';[0,120,400,900].forEach(t=>setTimeout(fit,t))};
+ $('full').onclick=()=>{if(cur()){save.full=false;store();(d.exitFullscreen||d.webkitExitFullscreen).call(d)}else{save.full=true;store();enter()}};
+ for(const n of['fullscreenchange','webkitfullscreenchange'])d.addEventListener(n,upd);upd();
+ if(!can&&!isApp()&&/iPhone|iPod/.test(navigator.userAgent)){$('ios').hidden=false}
+ // tapping into the track list or a track goes full screen, unless the player has turned it off
+ const auto=()=>{if(save.full!==false&&!isApp()&&matchMedia('(pointer:coarse)').matches)enter()};$('go').addEventListener('click',auto);$('cards').addEventListener('click',auto)}
+if(window.visualViewport)visualViewport.addEventListener('resize',fit);[100,500,1500].forEach(t=>setTimeout(fit,t));
 window.KIN={start,show,pick,get ride(){return ride},inp,held,get mode(){return mode}}; // for testing
 })();
