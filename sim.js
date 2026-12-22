@@ -135,31 +135,27 @@ function push(r,rx,ry,jx,jy,tw=1){r.vx+=jx;r.vy+=jy;r.w+=(rx*jy-ry*jx)/r.c.inert
 function bump(r,rx,ry,c,e,mu){const vx=r.vx-r.w*ry,vy=r.vy+r.w*rx,vn=vx*c.nx+vy*c.ny;if(vn>=0)return 0;
  const rn=rx*c.ny-ry*c.nx,j=-(1+e)*vn/(1+rn*rn/r.c.inertia);push(r,rx,ry,c.nx*j,c.ny*j);
  const tx=-c.ny,ty=c.nx,vt=vx*tx+vy*ty,rt=rx*ty-ry*tx,f=Math.max(-mu*j,Math.min(mu*j,-vt/(1+rt*rt/r.c.inertia)));push(r,rx,ry,tx*f,ty*f);return-vn}
-// ---- motion control: the bike follows the phone's own angle ----
-// inp.ang is how far the phone is rolled (minus back, plus forward, radians). Below the flip angle the bike turns to match it:
-// a held wheelie on the ground, the same angle in the air. Past it the bike keeps turning, faster with more tilt.
-// Everything is applied as turning force, so quick bikes answer sooner and long bikes later.
+// ---- motion control: how far the phone is tilted sets how FAST the bike turns, not the angle it turns to ----
+// inp.ang is the phone's roll (minus back, plus forward, radians). A soft tilt gives a soft turn, a little more gives full speed,
+// and a level phone stops the turn and leaves the bike at whatever angle it has reached. The same rule applies on the ground and in the air.
 const wrap=v=>Math.atan2(Math.sin(v),Math.cos(v));
-// One rule turns the bike everywhere. r.aim is the angle the bike is being turned to: it starts from where the bike is, picks up
-// speed, never turns faster than TURN.top, and eases in to the phone's angle. Past the flip angle it simply keeps going round.
-// On the ground the bike's own weight and the pull of the engine are cancelled on top, so they cannot make it feel different.
-const TURN={top:3.6,gain:17,ease:7,ride:20}; // fastest turn (rad/s), how quickly it is reached (rad/s2), softness of the arrival, how tightly the bike rides on it
-function follow(r,inp,on,scrape,pull){const c=r.c,sp=Math.sqrt(c.spin*900/c.inertia),ch=inp.chase||1,top=TURN.top*sp,A=TURN.gain*sp*ch,k0=TURN.ride,tA=wrap(inp.ang),tM=Math.abs(tA),th=inp.flip||.436;
+const TURN={top:3.6,gain:17,ease:13,ride:20,dead:.02,full:.35,drop:2.8}; // fastest turn (rad/s); how quickly it is reached (rad/s2); softness of the change; how tightly the bike keeps to it; tilt ignored as hand shake; tilt for full speed; speed a raised wheel comes down with the phone level
+function follow(r,inp,on,scrape,pull){const c=r.c,sp=Math.sqrt(c.spin*900/c.inertia),ch=inp.chase||1,top=TURN.top*sp,A=TURN.gain*sp*ch,k0=TURN.ride,m=Math.abs(inp.ang),full=inp.full||TURN.full;
  const loop=r.L.loops.find(l=>Math.hypot(r.x-l.x,r.y-l.y)<l.R),back=r.wh[0].on,front=r.wh[1].on;
  if(on==2)r.slope=r.a;else if(on){const q=r.wh[back?0:1];r.slope=Math.atan2(q.nx,-q.ny)+(loop?(back?-1:1)*Math.asin(Math.min(1,c.hw/(loop.R-WR))):0)}
- r.flipping=tM>(r.flipping?th-.06:th);const turn=Math.sign(tA)*top*Math.min(1,.65+Math.max(0,tM-th)*1.4);
- let goal=tA,weight=0;
- if(on){const E=wrap(r.a-r.slope),nose=front&&!back&&E>.06;
-  if(tA>=0&&E>=-.03&&!nose){r.aim=r.a;r.av=r.w;if(on==2)r.w*=1-H*.8;return} // both wheels down and nothing asked for: the track decides
-  if(tA>=0&&!nose||tA<0&&E>.06&&!back)goal=0;
-  if(loop&&!r.flipping)goal=Math.sign(goal)*Math.min(tM,Math.max(0,tM-.2)*2)*(goal?1:0); // small unsteady tilts do not cost a loop
-  if(!r.flipping&&Math.abs(goal)<.02&&Math.abs(E)<.03){r.aim=r.a;r.av=r.w;return}
-  const ge=loop?Math.max(0,Math.cos(r.slope)+(r.vx*r.vx+r.vy*r.vy)/(loop.R*G*c.grav)):1,side=Math.abs(E)>.02?E:r.flipping?Math.sign(turn)*.01:goal;
-  weight=Math.sign(side)*G*c.grav*ge*(c.hw*Math.cos(Math.abs(E))-HC*Math.sin(Math.abs(E)))/c.inertia*Math.min(1,Math.max(Math.abs(goal),Math.abs(E))/.05)-pull}
- const to=wrap((on||loop?(r.slope||0)+goal:goal)-r.aim),m=Math.abs(to),want=r.flipping?turn:Math.sign(to)*Math.min(TURN.ease*ch*m,Math.sqrt(1.3*A*m),top);
- r.av+=Math.max(-A*H,Math.min(A*H,(want-r.av)*30*H));r.aim+=r.av*H;
+ const dead=on&&loop?.2:TURN.dead; // small unsteady tilts do not cost a loop
+ let want=Math.sign(inp.ang)*top*Math.max(0,Math.min(1,(m-dead)/(full-TURN.dead))),weight=0;
+ if(on){const E=wrap(r.a-r.slope);
+  if(on==2&&want>=0||Math.abs(E)<.03&&want>=0){r.aim=r.a;r.av=r.w;if(on==2)r.w*=1-H*.8;return} // both wheels down and not leaning back: the track decides
+  // on one wheel: the bike's own weight and the engine's pull are cancelled, so a tilt turns it exactly as it would in the air.
+  // With no tilt the raised wheel comes back down, or carries on over once it is past the balance point.
+  const arm=(c.hw*Math.cos(E)-HC*Math.sin(Math.abs(E)))/c.hw,side=Math.abs(E)>.02?Math.sign(E):Math.sign(want)||1;
+  weight=side*G*c.grav*(loop?Math.max(0,Math.cos(r.slope)+(r.vx*r.vx+r.vy*r.vy)/(loop.R*G*c.grav)):1)*arm*c.hw/c.inertia*Math.min(1,Math.max(Math.abs(want)*.5,Math.abs(E)*20))-pull;
+  const fall=-side*TURN.drop*Math.max(-1,Math.min(1,arm*1.6))*Math.min(1,Math.abs(E)*4+.15);
+  if(!want)want=fall;else if(want*fall>0&&Math.abs(fall)>Math.abs(want))want=fall}
+ r.av+=Math.max(-A*H,Math.min(A*H,(want-r.av)*TURN.ease*ch*H));r.aim+=r.av*H;
  // a knock can push the bike away from r.aim; then r.aim starts again from the bike instead of yanking it back
- let off=wrap(r.aim-r.a);if(Math.abs(off)>.35){r.aim=r.a+Math.sign(off)*.35;off=wrap(r.aim-r.a)}
+ let off=wrap(r.aim-r.a);if(Math.abs(off)>.25){r.aim=r.a+Math.sign(off)*.25;off=wrap(r.aim-r.a)}
  r.w+=(Math.max(-110,Math.min(110,off*k0*k0+(r.av-r.w)*2*k0))+weight)*H}
 // inp: gas 0..1, brake 0..1, lean -1 (back) .. 1 (forward); or tilt with ang
 function step(r,inp){if(r.dead||r.done)return;const c=r.c,L=r.L;r.t+=H;r.hits.length=0;
