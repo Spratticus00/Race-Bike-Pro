@@ -4,6 +4,7 @@ const $=i=>document.getElementById(i),cv=$('c'),x=cv.getContext('2d'),lim=(v,a,b
 let save={bike:0,best:{},star:{},ghost:{},mute:false,tilt:true,zero:0,tune:{}};const TUNE={tilt:1,grav:1,chase:1,flip:1};
 try{save={...save,...JSON.parse(localStorage.getItem('race-bike-pro')||'{}')}}catch(e){}save.tune={...TUNE,...save.tune};
 // first run of 1.1: bring over the player's own tilt settings from Moto Race, which lives at the same web address
+if(!save.v161){save.v161=1;delete save.best[10];delete save.ghost[10]} // Smelter gained a stunt ramp
 if(!save.v15){save.v15=1;save.tune.tilt=save.tune.chase=save.tune.flip=1} // 1.5: tilt sets turning speed, so settings made for the old tilt no longer fit
 if(!save.v14){save.v14=1;save.best={};save.ghost={}} // 1.4 has new speeds and larger tracks, so old times no longer compare; stars are kept
 if(!save.v13){save.v13=1;for(const i of[3,5,8]){delete save.best[i];delete save.ghost[i]}} // these tracks gained a stunt ramp in 1.3, so old times no longer compare; stars are kept
@@ -14,7 +15,7 @@ let live=false,sgn=1,seen=0,roll=0,raw=0,asked=null,perms=null,rate=0,prevT=0,vi
 let side=.235;const cam={x:0,y:0,z:1},inp={gas:0,brake:0,lean:0,tilt:0,ang:0},held={};
 
 // Raise this with every release, together with version.json and the cache name in sw.js.
-const VERSION='1.6';
+const VERSION='1.6.1';
 const fresh=()=>{const r=newRide(Lv,BIKES[save.bike]);r.c.grav*=save.tune.grav;return r};
 // ---- the stage is always landscape; an upright phone gets the game drawn sideways ----
 // Landscape only. When the phone has turned its screen, the game is drawn straight. Only if the phone keeps its screen upright

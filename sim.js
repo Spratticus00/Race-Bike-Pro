@@ -78,11 +78,11 @@ const LEVELS=[
  {w:2,n:'Pier Pressure',t:'f420 x f380 j150,48 g180,50 f360 x f400 i260 g120,40 i240 g120,40 f420 h3,250,38 f340 x f420 j150,52 g190,60 f440'},
  {w:2,n:'Double Neon',t:'f760 l94 f520 l100 f420 v640,150 f300 j170,86 g300,80 f620 x f420 s340,130 f420',flip:1},
  {w:2,n:'Undertow',t:'f420 s360,150 u460,130 f240 c150,42 g170,40 f480 v700,170 f320 d80 f360 h4,240,38 f440'},
- {w:3,n:'Smelter',t:'f420 c150,40 g180,60 f420 x f400 s360,160 f120 l100 f420 j160,56 g220,70 i320 g150,60 f460 v620,160 f420',flip:1},
+ {w:3,n:'Smelter',t:'f420 j170,86 g300,80 f620 x f400 s360,160 f120 l100 f420 j160,56 g220,70 i320 g150,60 f460 v620,160 f420',flip:1},
  {w:3,n:'Overdrive',t:'f760 l100 f460 j170,86 g300,80 f620 x f400 u480,130 f240 v640,160 f360 l104 f420 c150,42 g190,60 f460 h4,250,42 f460',flip:1}
 ];
 // a computer rider's best time on the Normal bike, plus 5%; star times are measured from it
-const PAR=[10.4, 11.6, 8.1, 14.2, 12.9, 12.5, 11.8, 14.9, 11.1, 11.8, 12.3, 18.0];
+const PAR=[10.4, 11.6, 8.1, 14.2, 12.9, 12.5, 11.8, 14.9, 11.1, 11.8, 14.2, 18.0];
 const stars=(i,t,flips)=>t<=PAR[i]*1.06&&(!LEVELS[i].flip||flips)?3:t<=PAR[i]*1.3?2:1;
 const SIZE=2.2; // the track language is written small; jumps grow with the square of speed, so everything is built this much larger
 function build(txt){
