@@ -1,0 +1,193 @@
+// ===== SIMULATION: no drawing in here. Units: 1 px. y points down. =====
+// Every bike is one rigid body with two independently sprung wheels. All motion comes from forces.
+const G=600, H=1/300, WR=15, HC=13; // gravity, time step, wheel radius, centre of mass above the axles
+
+// ---- Abilities: independent and stackable. A bike is a look plus a list of these. ----
+const NORMAL={power:1,force:1,brake:1,mass:1,hw:32,inertia:900,spin:1,damp:1,susp:1,grip:1.17,grav:1,helmet:false,tough:false,ghost:false,reverse:false};
+const ABILITY={
+ ACRO:{name:'Acro handling',txt:'Spins almost twice as fast',f:c=>{c.spin*=1.8;c.damp*=.95}},
+ GHOST:{name:'Ghost phasing',txt:'Rides through violet spectral ground',f:c=>{c.ghost=true}},
+ HOG:{name:'Hog geometry',txt:'Long wheelbase: steady, slow to turn over',f:c=>{c.hw=47;c.inertia*=1.55}},
+ INDESTRUCTIBLE:{name:'Indestructible',txt:'Crashes never break bike or rider',f:c=>{c.tough=true}},
+ SUPER_HELMET:{name:'Super helmet',txt:'Head hits do not end the run',f:c=>{c.helmet=true}},
+ LOW_GRAVITY:{name:'Low gravity',txt:'Longer, floatier jumps',f:c=>{c.grav*=.72}},
+ SUPER:{name:'Super speed',txt:'Three times the engine power',f:c=>{c.power=3;c.force=1.65;c.grip*=1.25;c.brake*=1.5}},
+ ULTRA:{name:'Ultra speed',txt:'Three and a half times the power',f:c=>{c.power=3.5;c.force=1.75;c.grip*=1.3;c.brake*=1.6}},
+ REVERSE:{name:'Reverse',txt:'Brake drives you backward instead',f:c=>{c.reverse=true}}
+};
+const A=(...a)=>a;
+// name, look (body it is drawn from), abilities, speed reference, group, line for the garage
+const BIKES=[
+ ['Normal','normal',A(),100,'Core','The baseline every other bike is measured against.'],
+ ['Girl','girl',A(),100,'Core','Standard handling with swooping pink bodywork.'],
+ ['Retro','retro',A(),100,'Core','Teardrop tank, deep fenders, wire wheels.'],
+ ['Acrobatic','acro',A('ACRO'),100,'Core','A stripped stunt bike built to flip.'],
+ ['Bronze','bronze',A(),100,'Core','A riveted cafe racer in warm bronze.'],
+ ['Ninja','ninja',A(),100,'Core','Blacked out from blade to boot.'],
+ ['High Tech','tech',A(),100,'Core','Hubless wheels and lit seams.'],
+ ['Police','police',A(),100,'Core','Windshield, saddlebags and beacons.'],
+ ['Silver','silver',A(),100,'Core','A chrome streamliner with covered wheels.'],
+ ['Zombie','zombie',A('INDESTRUCTIBLE'),100,'Core','Held together by rust, bone and spite.'],
+ ['Hog','hog',A('HOG'),100,'Core','A raked chopper that needs its own postcode.'],
+ ['Ghost','ghost',A('GHOST'),100,'Core','Slips through ground that stops the rest.'],
+ ['Army','army',A(),100,'Core','Girder fork, jerrycan, knobbly tires.'],
+ ['Gold','gold',A(),100,'Core','A full-dress show bike in polished gold.'],
+ ['Kids','kids',A('LOW_GRAVITY','SUPER_HELMET'),100,'Core','A tiny bike with a very large helmet.'],
+ ['Super','super',A('SUPER','SUPER_HELMET'),300,'Core','Twin turbines. Watch the front wheel.'],
+ ['Ultra','ultra',A('ULTRA','ACRO','INDESTRUCTIBLE'),350,'Core','Fastest, nimble and unbreakable.'],
+ ['Acro Girl','girl',A('ACRO'),100,'Hybrid','Pink bodywork over a stunt chassis.'],
+ ['Acro Ninja','ninja',A('ACRO'),100,'Hybrid','Turns over as quickly as it vanishes.'],
+ ['Acro Ghost','ghost',A('GHOST','ACRO'),100,'Hybrid','Phases low, flips high.'],
+ ['Ghost Ninja','ninja',A('GHOST'),100,'Hybrid','A shadow that walks through walls.'],
+ ['Acro Hog','acro',A('HOG','ACRO'),100,'Hybrid','A long frame that still rotates.'],
+ ['Acro Hog Ghost','ghost',A('HOG','ACRO','GHOST'),100,'Hybrid','Long, agile and only partly here.'],
+ ['Hog Ghost','ghost',A('HOG','GHOST'),100,'Hybrid','A stretched phantom cruiser.'],
+ ['Ninja Acro Ghost','ninja',A('ACRO','GHOST'),100,'Hybrid','Quick hands and no footprints.'],
+ ['Ninja Acro Hog Ghost','ninja',A('ACRO','HOG','GHOST'),100,'Hybrid','Three traits under one black shell.'],
+ ['Super Acro','super',A('SUPER','SUPER_HELMET','ACRO'),300,'Hybrid','Turbine power you can actually steer.'],
+ ['Super Ghost','ghost',A('SUPER','SUPER_HELMET','GHOST'),300,'Hybrid','Through the hill before you see it.'],
+ ['Super Acro Ghost','ghost',A('SUPER','SUPER_HELMET','ACRO','GHOST'),300,'Hybrid','Fast, agile, protected and spectral.'],
+ ['Super Ninja Acro Hog','ninja',A('SUPER','ACRO','HOG'),300,'Hybrid','A black missile with a long fuse. No helmet.'],
+ ['Super Acro Ninja','ninja',A('SUPER','SUPER_HELMET','ACRO'),300,'Hybrid','Turbine thrust in ninja armor.'],
+ ['Kids Acro','kids',A('LOW_GRAVITY','SUPER_HELMET','ACRO'),100,'Hybrid','Floats like a balloon, spins like a top.'],
+ ['Kids Acro Hog','kids',A('LOW_GRAVITY','SUPER_HELMET','ACRO','HOG'),100,'Hybrid','A toy bike, stretched.'],
+ ['Kids Acro Hog Ninja','ninja',A('LOW_GRAVITY','ACRO','HOG'),100,'Hybrid','A long shadow that hangs in the air.'],
+ ['All Bikes','ninja',A('SUPER','SUPER_HELMET','LOW_GRAVITY','ACRO','HOG'),300,'Hybrid','Nearly every trait at once.'],
+ ['Agile Soul','ghost',A('GHOST','ACRO','REVERSE'),100,'Advanced','A spirit that can back out of trouble.'],
+ ['Thunder Phantom','ghost',A('SUPER','GHOST','ACRO','REVERSE'),300,'Advanced','A storm with handlebars.']
+].map(([n,look,ab,speed,grp,d],i)=>({i,n,look,ab,speed,grp,d}));
+const has=(b,a)=>b.ab.includes(a);
+function config(b){const c={...NORMAL};for(const a of b.ab)ABILITY[a].f(c);return c}
+
+// ---- Tracks ----
+// f len | s len,dy slope | h n,len,height hills | u len,depth half-pipe | j len,height ramp | c radius,angle curved ramp
+// g len,dy gap | d dy vertical drop | l radius loop | i len floating island | x spike pit | v len,height spectral hill
+const WORLDS=['Copper Canyon','Pine Summit','Harbor Night','Iron Foundry'];
+const LEVELS=[
+ {w:0,n:'Dust Off',t:'f460 h3,320,34 f240 j150,40 g120,40 f360 s300,-80 f240 s300,120 f240 h2,360,48 f420'},
+ {w:0,n:'Lizard Leap',t:'f420 j150,48 g170,50 f360 h3,260,34 j160,54 g200,64 f380 s280,-90 f180 d60 f380 j150,50 g180,60 f440'},
+ {w:0,n:'First Loop',t:'f760 l92 f460 h3,280,38 f220 j160,52 g180,60 f560 l96 f460'},
+ {w:0,n:'Mirage',t:'f420 v620,120 f360 j150,50 g180,60 f380 u420,90 f300 v560,140 f280 h3,260,36 f440',flip:1},
+ {w:1,n:'Switchback',t:'f420 s300,-130 f220 d70 f360 s280,-100 f200 h4,230,34 s380,200 j170,60 g230,80 f460 h3,280,44 f420'},
+ {w:1,n:'Log Hop',t:'f420 j130,42 g130,20 i240 g130,30 i240 g130,40 f360 h3,260,40 j150,50 g170,30 i300 g140,70 f460',flip:1},
+ {w:1,n:'Cold Pipe',t:'f420 u460,120 f260 u460,130 f300 s320,120 f220 l94 f420 v600,150 f260 j160,54 g210,80 f460'},
+ {w:2,n:'Pier Pressure',t:'f420 x f380 j150,48 g180,50 f360 x f400 i260 g120,40 i240 g120,40 f420 h3,250,38 f340 x f420 j150,52 g190,60 f440'},
+ {w:2,n:'Double Neon',t:'f760 l94 f520 l100 f420 v640,150 f300 j160,56 g220,80 f420 x f420 s340,130 f420',flip:1},
+ {w:2,n:'Undertow',t:'f420 s360,150 u460,130 f240 c150,42 g170,40 f480 v700,170 f320 d80 f360 h4,240,38 f440'},
+ {w:3,n:'Smelter',t:'f420 c150,40 g180,60 f420 x f400 s360,160 f120 l100 f420 j160,56 g220,70 i320 g150,60 f460 v620,160 f420',flip:1},
+ {w:3,n:'Overdrive',t:'f760 l100 f460 j160,56 g220,80 f420 x f400 u480,130 f240 v640,160 f360 l104 f420 c150,42 g190,60 f460 h4,250,42 f460',flip:1}
+];
+// best time of a computer rider on the Normal bike; star times are measured from it
+const PAR=[12.2,12,12.6,13.7,16.1,10.5,13.9,15,13.6,15.1,13.3,22.7];
+const stars=(i,t,flips)=>t<=PAR[i]*1.06&&(!LEVELS[i].flip||flips)?3:t<=PAR[i]*1.3?2:1;
+function build(txt){
+ let x=-400,y=0,cur=[[x,y]];const seg=[],lines=[],loops=[],spikes=[],veils=[];let thin=false;
+ const add=(x1,y1,x2,y2,k=0,o={})=>{const dx=x2-x1,dy=y2-y1,q=Math.hypot(dx,dy);if(q>.01)seg.push({x1,y1,x2,y2,nx:dy/q,ny:-dx/q,q,k,...o})};
+ const to=(X,Y)=>{add(x,y,X,Y);x=X;y=Y;cur.push([x,y])};
+ const cut=(X,Y,w=420)=>{add(x,y,x,y+w);lines.push({p:cur,thin});x=X;y=Y;cur=[[x,y]];thin=false};
+ add(-400,-900,-400,0,0);seg[0].nx=1;seg[0].ny=0;to(0,0);
+ const T=txt.split(' ');
+ T.forEach((tok,ti)=>{const k=tok[0],a=tok.slice(1).split(',').map(Number),X=x,Y=y;
+  if(k=='f'||k=='i'){if(k=='i')thin=true;to(x+a[0],y)}
+  if(k=='s')for(let i=1;i<=18;i++){const u=i/18;to(X+a[0]*u,Y+a[1]*u*u*(3-2*u))}
+  if(k=='h')for(let i=1;i<=a[0]*16;i++){const u=i/16;to(X+a[1]*u,Y-a[2]*(1-Math.cos(u*2*Math.PI))/2)}
+  if(k=='u')for(let i=1;i<=24;i++){const u=i/24;to(X+a[0]*u,Y+a[1]*(1-Math.cos(u*2*Math.PI))/2)}
+  if(k=='j')for(let i=1;i<=12;i++){const u=i/12;to(X+a[0]*u,Y-a[1]*u*u)}
+  if(k=='c')for(let i=1;i<=12;i++){const u=a[1]*Math.PI/180*i/12;to(X+a[0]*Math.sin(u),Y-a[0]*(1-Math.cos(u)))}
+  if(k=='g'){const w=thin?24:420,n=(T[ti+1]||'')[0]=='i'?24:420;cut(x+a[0],y+a[1],w);add(x,y+n,x,y)}
+  if(k=='d')to(x,y+a[0]);
+  if(k=='x'){for(let i=1;i<=8;i++)to(X+80*i/8,Y-18*(i/8)**2);to(x,Y+34);spikes.push({x:x+10,y,w:84});to(x+104,y);to(x,Y);to(x+40,Y)}
+  if(k=='l'){const R=a[0],cx=x+R*.2,cy=y-R,id=loops.length;loops.push({x:cx,y:cy,R});
+   for(let i=0;i<56;i++){const p=i/56*2*Math.PI,q=(i+1)/56*2*Math.PI,f=t=>[cx+R*Math.sin(t),cy+R*Math.cos(t)];add(...f(p),...f(q),0,{loop:id,half:(i+.5)/56<.25?1:(i+.5)/56>.75?2:3})}
+   to(x+R*1.4,y)}
+  if(k=='v'){const p=[[X,Y]];for(let i=1;i<=26;i++){const u=i/26,Q=[X+a[0]*u,Y-a[1]*Math.pow((1-Math.cos(u*2*Math.PI))/2,.8)],o=p[p.length-1];add(...o,...Q,1);p.push(Q)}veils.push(p);to(X+a[0],Y)}
+ });
+ // only corners that stick out can be hit as points; inside corners belong to the two surfaces that meet there
+ const starts=new Map();for(const s of seg)starts.set(s.k+':'+s.x1.toFixed(2)+','+s.y1.toFixed(2),s);
+ for(const s of seg){const n=starts.get(s.k+':'+s.x2.toFixed(2)+','+s.y2.toFixed(2));const out=n?(n.x2-n.x1)*s.nx+(n.y2-n.y1)*s.ny<-1e-3*n.q:s.loop==null;s.p2=out;if(n&&!out)n.p1=false}
+ const finish=x-240;to(x+900,y);lines.push({p:cur,thin:false});add(x,y,x,y-900);
+ const grid=new Map();for(const s of seg)for(let c=Math.floor((Math.min(s.x1,s.x2)-30)/120);c<=Math.floor((Math.max(s.x1,s.x2)+30)/120);c++){if(!grid.has(c))grid.set(c,[]);grid.get(c).push(s)}
+ return{seg,grid,lines,loops,spikes,veils,finish,maxY:Math.max(...seg.map(s=>Math.max(s.y1,s.y2)).filter((v,i)=>seg[i].ny<-.3)),minY:Math.min(...lines.flatMap(l=>l.p.map(p=>p[1])))};
+}
+function newRide(L,b){const c=config(b);
+ return{L,b,c,x:0,y:-WR-HC-2,vx:0,vy:0,a:0,w:0,t:0,ph:L.loops.map(()=>0),wh:[{d:0,s:0,on:0,nx:0,ny:-1},{d:0,s:0,on:0,nx:0,ny:-1}],spin:0,flips:0,air:0,lean:0,dead:null,done:false,hits:[]}}
+// contacts of a circle with the track: up to two, deepest first
+function touch(r,x,y,rad){const S=r.L.grid.get(Math.floor(x/120));if(!S)return[];let a=null,b=null;const C=[];
+ for(const s of S){if(s.k==1&&r.c.ghost)continue;
+  if(s.loop!=null&&s.half!=3&&(r.ph[s.loop]?1:2)==s.half)continue;
+  const dx=s.x2-s.x1,dy=s.y2-s.y1,ex=x-s.x1,ey=y-s.y1,u=(ex*dx+ey*dy)/(s.q*s.q),sd=ex*s.nx+ey*s.ny;
+  if(sd>rad||sd<(s.loop!=null?-7:-16))continue;let d,nx,ny;
+  if(u>=0&&u<=1){d=rad-sd;nx=s.nx;ny=s.ny}
+  else{if(sd<0||(u<0?s.p1===false:!s.p2))continue;const px=u<0?s.x1:s.x2,py=u<0?s.y1:s.y2,qx=x-px,qy=y-py,q=Math.hypot(qx,qy);if(q>=rad||q<1e-6)continue;d=rad-q;nx=qx/q;ny=qy/q}
+  C.push({d,nx,ny})}
+ for(const c of C)if(!a||c.d>a.d)a=c;
+ if(a)for(const c of C)if(c.nx*a.nx+c.ny*a.ny<.92&&(!b||c.d>b.d))b=c;
+ return b?[a,b]:a?[a]:[]}
+const place=(r,lx,ly)=>{const c=Math.cos(r.a),s=Math.sin(r.a);return[lx*c-ly*s,lx*s+ly*c]};
+// push: change velocity by an impulse j along (nx,ny), applied at offset (rx,ry) from the centre of mass
+function push(r,rx,ry,jx,jy,tw=1){r.vx+=jx;r.vy+=jy;r.w+=(rx*jy-ry*jx)/r.c.inertia*tw}
+function bump(r,rx,ry,c,e,mu){const vx=r.vx-r.w*ry,vy=r.vy+r.w*rx,vn=vx*c.nx+vy*c.ny;if(vn>=0)return 0;
+ const rn=rx*c.ny-ry*c.nx,j=-(1+e)*vn/(1+rn*rn/r.c.inertia);push(r,rx,ry,c.nx*j,c.ny*j);
+ const tx=-c.ny,ty=c.nx,vt=vx*tx+vy*ty,rt=rx*ty-ry*tx,f=Math.max(-mu*j,Math.min(mu*j,-vt/(1+rt*rt/r.c.inertia)));push(r,rx,ry,tx*f,ty*f);return-vn}
+// ---- motion control: the bike follows the phone's own angle ----
+// inp.ang is how far the phone is rolled (minus back, plus forward, radians). Below the flip angle the bike turns to match it:
+// a held wheelie on the ground, the same angle in the air. Past it the bike keeps turning, faster with more tilt.
+// Everything is applied as turning force, so quick bikes answer sooner and long bikes later.
+const wrap=v=>Math.atan2(Math.sin(v),Math.cos(v));
+function follow(r,inp,on,scrape){const c=r.c,sp=Math.sqrt(c.spin*900/c.inertia),ch=(inp.chase||1)*Math.sqrt(sp),tA=wrap(inp.ang),tM=Math.abs(tA),th=inp.flip||.611;
+ const loop=r.L.loops.find(l=>Math.hypot(r.x-l.x,r.y-l.y)<l.R),back=r.wh[0].on,front=r.wh[1].on,w=r.w;let al=0;
+ if(on==2)r.slope=r.a;else if(on){const q=r.wh[back?0:1];r.slope=Math.atan2(q.nx,-q.ny)+(loop?(back?-1:1)*Math.asin(Math.min(1,c.hw/(loop.R-WR))):0)}
+ r.flipping=tM>(r.flipping?th-.087:th);const turn=Math.sign(tA)*Math.min(9.5,2.6+Math.max(0,tM-th)*11)*sp;
+ if(on){r.pu=0;const E=wrap(r.a-r.slope),ge=loop?Math.max(0,Math.cos(r.slope)+(r.vx*r.vx+r.vy*r.vy)/(loop.R*G*c.grav)):1;
+  const hold=q=>Math.sign(q)*G*c.grav*ge*(c.hw*Math.cos(Math.abs(q))-HC*Math.sin(Math.abs(q)))/c.inertia; // cancels the bike's own weight at that angle
+  const nose=front&&!back&&E>.06,planted=tA>=0&&E>=-.03&&!nose;
+  if(planted)r.lift=null;
+  else{let want,k=1,side=Math.abs(E)>.05?E:Math.sign(tA)*.01;
+   if(r.flipping){want=turn;r.lift=E;r.lv=w;if(Math.abs(E)<=.05)side=Math.sign(want)*.01}
+   else{const m=loop?Math.min(tM,Math.max(0,tM-.2)*2):tM,goal=tA<0?-m:nose?tA:0,k0=13*ch;if(r.lift==null){r.lift=E;r.lv=w}
+    r.lv+=((goal-r.lift)*k0*k0-r.lv*2*k0)*H;r.lift+=r.lv*H;want=Math.max(-7,Math.min(7,(r.lift-E)*15));k=Math.min(1,Math.max(Math.abs(r.lift),Math.abs(E)>.05?1:0)/.05)}
+   if(r.flipping||Math.abs(r.lift)>=.02||Math.abs(E)>=.03)al=Math.max(-220,Math.min(220,(want-w)*22+hold(side)*k))}
+  if(on==2)r.w*=1-H*.8}
+ else{r.lift=null;let v;if(r.flipping)v=(turn-w)*6*ch;else{const k0=11.5*ch;v=wrap(tA+(loop?r.slope||0:0)-r.a)*k0*k0-w*2*k0}
+  // each turn starts gently and gathers strength over half a second; slowing down again is never held back
+  const dir=Math.abs(v)<4?0:Math.sign(v);if(v*w<-.5||dir&&dir!==r.pd){r.pu=0;r.pd=dir}else r.pu=Math.max(0,Math.min(.5,(r.pu||0)+(dir?H:-2*H)));
+  const lim=v*w<0?90:(7+31*(r.pu/.5)**1.4)*ch*(scrape?2:1);al=Math.max(-lim,Math.min(lim,v))}
+ r.w+=al*H}
+// inp: gas 0..1, brake 0..1, lean -1 (back) .. 1 (forward); or tilt with ang
+function step(r,inp){if(r.dead||r.done)return;const c=r.c,L=r.L;r.t+=H;r.hits.length=0;
+ L.loops.forEach((l,i)=>{const dx=r.x-l.x;if(r.y<l.y&&Math.hypot(dx,r.y-l.y)<l.R)r.ph[i]=dx<0?1:0;else if(dx<-l.R-70)r.ph[i]=0;else if(dx>l.R+70)r.ph[i]=1});
+ r.vy+=G*c.grav*H;
+ // rider's weight moves over about a tenth of a second
+ r.lean+=(Math.max(-1,Math.min(1,inp.lean||0))-r.lean)*(1-Math.exp(-H*16));
+ let on=0,scrape=false;const K=88*c.susp;
+ for(let i=0;i<2;i++){const W=r.wh[i],[rx,ry]=place(r,i?c.hw:-c.hw,HC),cs=touch(r,r.x+rx,r.y+ry,WR);W.on=0;let D=0;
+  for(const q of cs){const vx=r.vx-r.w*ry,vy=r.vy+r.w*rx,vn=vx*q.nx+vy*q.ny,gN=c.grav;
+   if(vn<-300)r.hits.push(-vn);
+   let N=Math.max(0,(K*q.d+22*Math.max(0,q.d-6)**2)*gN-11*vn);
+   if(q.d>13){bump(r,rx,ry,q,.05,0);r.x+=q.nx*(q.d-13)*.5;r.y+=q.ny*(q.d-13)*.5}
+   N=Math.min(N,9000);push(r,rx,ry,q.nx*N*H,q.ny*N*H);
+   const tx=-q.ny,ty=q.nx,vt=vx*tx+vy*ty,cap=1.5*c.grip*Math.max(N,0),cx=rx-q.nx*WR,cy=ry-q.ny*WR;let F=-.15*vt;
+   if(!i&&inp.gas)F+=Math.min(610*c.force,c.power*108000/Math.max(60,vt))*inp.gas;
+   if(inp.brake){if(c.reverse){if(!i)F-=Math.min(520,60000/Math.max(60,-vt))*inp.brake}else F-=Math.sign(vt)*Math.min(430*c.brake*inp.brake,Math.abs(vt)/H*.5)}
+   F=Math.max(-cap,Math.min(cap,F));push(r,cx,cy,tx*F*H,ty*F*H,.62);
+   if(q.d>D){D=q.d;W.nx=q.nx;W.ny=q.ny}W.on=1;W.s=vt/WR}
+  W.d+=(Math.min(D,11)-W.d)*(D>W.d?.5:.07);on+=W.on;if(!W.on&&!i&&inp.gas)W.s+=(Math.max(W.s,55*Math.sqrt(c.power))-W.s)*H*6;W.r=(W.r||0)+W.s*H;
+  const[wx,wy]=[r.x+rx,r.y+ry];for(const p of L.spikes)if(wx>p.x-8&&wx<p.x+p.w+8&&wy>p.y-34&&wy<p.y+10){if(c.tough){r.vx*=1-1.5*H;if(!p.z){p.z=1;r.vy-=90}}else return void(r.dead='spikes')}}
+ // body: rider's head, rider's back, tail, nose, belly
+ const hw=c.hw;for(const[n,lx,ly,rad,lim]of[['head',4,-50,9,30],['rider',-8,-30,8,190],['frame',-hw*.8,-14,5,430],['frame',hw*.72,-20,5,430],['frame',0,7,5,430]]){
+  const[rx,ry]=place(r,lx,ly);for(const q of touch(r,r.x+rx,r.y+ry,rad)){const v=bump(r,rx-q.nx*rad,ry-q.ny*rad,q,.18,.35);r.x+=q.nx*q.d*.35;r.y+=q.ny*q.d*.35;scrape=true;
+   if(v>120)r.hits.push(v);
+   if(v>lim&&!c.tough&&!(c.helmet&&(n=='head'||n=='rider'&&v<600)))return void(r.dead=n)}}
+ // rotation: torque from the rider, more leverage while a wheel is on the ground
+ // (sitting back must beat the weight on the front wheel; past the balance point the rider has to ease off)
+ if(inp.tilt)follow(r,inp,on,scrape);else{r.lift=null;
+  const lift=G*c.grav*hw*(r.lean<0?1.06+.14*c.spin:on==2?.62:.9),tq=r.lean*(on?lift:scrape?26000:15500*c.spin);
+  r.w+=tq/c.inertia*H;r.w*=1-H*(on==2?.8:on?4.2:2.7)*c.damp}
+ const ad=1-H*.02;r.vx*=ad;r.vy*=ad;
+ r.x+=r.vx*H;r.y+=r.vy*H;r.a+=r.w*H;
+ // flips are counted from real rotation while airborne
+ if(on||scrape){if(r.air>.15&&on)r.land=r.air;r.air=0;r.spin=0}else{r.air+=H;r.spin+=r.w*H;if(Math.abs(r.spin)>5.4){r.flips++;r.flipped=r.spin>0?'Frontflip':'Backflip';r.spin-=Math.sign(r.spin)*2*Math.PI}}
+ if(r.y>L.maxY+520)r.dead='fall';
+ if(r.x+hw>L.finish&&on)r.done=true;
+}
+if(typeof module!='undefined')module.exports={BIKES,LEVELS,ABILITY,build,newRide,step,config,H,G,WR,HC,touch};

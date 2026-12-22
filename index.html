@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Race Bike Pro</title>
+<meta name="claude:search" content="A physics-driven side-view motorcycle stunt racer for phones, played in landscape. Pick from 37 illustrated bikes that inherit abilities such as acrobatic spin, ghost phasing and super speed, tilt the phone to lean, then ride 12 tracks of ramps, loops, gaps and spike pits for stars. A trials-style bike racing game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#12605f"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Race Bike Pro">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+@font-face{font-family:"Passion One";font-weight:700;font-display:swap;src:url(fonts/passion-one-700.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-700.woff2) format("woff2")}
+:root{color-scheme:light;--ink:#17131f;--wall:#17787a;--hot:#f0452f;--sun:#ffc629;--paper:#fff6e2}
+*{box-sizing:border-box;min-width:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#12605f;color:var(--ink);font:600 16px/1.3 "Barlow Condensed","Arial Narrow",sans-serif;touch-action:none}
+button{font:700 18px "Barlow Condensed","Arial Narrow",sans-serif;color:var(--ink);border:3px solid var(--ink);border-radius:12px;background:var(--paper);min-height:44px;padding:0 14px;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+h1,h2{font-family:"Passion One",Impact,sans-serif;font-weight:700;line-height:.9;margin:0}[hidden]{display:none!important}
+#stage{position:fixed;left:0;top:0;width:100vw;height:100vh;overflow:hidden;transform-origin:0 0;--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
+#stage.up{--l:env(safe-area-inset-top,0px);--r:env(safe-area-inset-bottom,0px);--t:env(safe-area-inset-right,0px);--b:env(safe-area-inset-left,0px)}
+#stage.up.other{--l:env(safe-area-inset-bottom,0px);--r:env(safe-area-inset-top,0px);--t:env(safe-area-inset-left,0px);--b:env(safe-area-inset-right,0px)}#vh{position:fixed;width:0;height:100vh;visibility:hidden}
+canvas#c{position:absolute;inset:0;width:100%;height:100%}
+.scr{position:absolute;inset:0;padding:calc(10px + var(--t)) calc(16px + var(--r)) calc(8px + var(--b)) calc(16px + var(--l))}
+.hot{background:var(--hot);color:#fff}.sun{background:var(--sun)}
+.white{color:#fff;-webkit-text-stroke:7px var(--ink);paint-order:stroke fill}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style></head><body>
+<i id="vh"></i><div id="stage"><canvas id="c" aria-label="Game view"></canvas>
+<style>
+#garage{display:grid;grid-template-columns:minmax(0,1fr) minmax(236px,300px);grid-template-rows:auto minmax(0,1fr) auto;gap:6px 14px}
+#garage header{display:flex;gap:10px;align-items:center;grid-column:1/-1}#garage h1{font-size:34px;margin-right:auto}
+#info{grid-column:2;align-self:center;background:var(--paper);border:3px solid var(--ink);border-radius:16px;padding:10px 12px;box-shadow:0 4px 0 var(--ink)}
+#info h2{font-size:30px}#info p{margin:3px 0 6px;font-size:16px;line-height:1.15}
+.bar{display:grid;grid-template-columns:62px 1fr 34px;gap:8px;align-items:center;font-size:15px;line-height:1.25}.bar i{height:9px;border-radius:5px;border:2px solid var(--ink);background:#e2d3b4;overflow:hidden}.bar b{display:block;height:100%;background:var(--hot)}.bar span:last-child{text-align:right}
+#traits{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}#traits span{border-radius:7px;padding:1px 8px;font-size:15px;color:#fff;background:var(--ink)}
+#rail{grid-column:1/-1;display:flex;gap:7px;overflow-x:auto;scroll-snap-type:x proximity;touch-action:pan-x pan-y;scrollbar-width:none;padding:2px 2px 5px}#rail::-webkit-scrollbar,#cards::-webkit-scrollbar{display:none}
+#rail button{flex:0 0 92px;height:66px;padding:0;scroll-snap-align:center;background:#bfe0d9;overflow:hidden;position:relative}#rail button[aria-pressed=true]{background:var(--sun)}#rail canvas{width:86px;height:60px;display:block}
+</style>
+<section id="garage" class="scr"><header><h1 class="white">Race Bike Pro</h1><button id="upd" class="sun" hidden>Update</button><button id="set">Controls</button><button id="go" class="hot" style="font-size:22px;padding:0 26px">Tracks</button></header>
+<div id="info"><h2 id="bn"></h2><p id="bd"></p><div id="bars"></div><div id="traits"></div></div><div id="rail" aria-label="Bikes"></div></section>
+<style>
+#tracks{background:#0d3f45cc;display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px}#tracks header{display:flex;align-items:center;gap:14px}#tracks h2{font-size:32px;margin-right:auto}
+#cards{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,minmax(0,1fr));grid-auto-columns:minmax(222px,31%);gap:10px;overflow-x:auto;touch-action:pan-x pan-y;scroll-snap-type:x proximity;padding-bottom:6px;scrollbar-width:none}
+#cards button{padding:7px 11px;text-align:left;display:grid;grid-template-rows:auto minmax(0,1fr) auto;scroll-snap-align:start;overflow:hidden}#cards b{font:700 22px/1.05 "Passion One",Impact,sans-serif;display:flex;justify-content:space-between;white-space:nowrap;gap:6px}#cards b span:first-child{overflow:hidden;text-overflow:ellipsis}#cards .st{font-size:17px}#cards canvas{width:100%;height:100%;display:block}#cards small{font-size:15px;white-space:nowrap;display:flex;justify-content:space-between}
+.st{letter-spacing:1px;color:#c93414}
+#note{color:#fff;font-size:16px}
+</style>
+<section id="tracks" class="scr" hidden><header><button id="back">Garage</button><h2 class="white">Pick a track</h2><span id="note"></span></header><div id="cards"></div></section>
+<style>
+#hud{position:absolute;inset:0;pointer-events:none}#hud button{pointer-events:auto;touch-action:none}
+#top{position:absolute;top:calc(10px + var(--t));left:calc(16px + var(--l));right:calc(16px + var(--r));display:flex;align-items:center;gap:10px}
+#time{font:700 32px/1 "Passion One",Impact,sans-serif;min-width:96px;font-variant-numeric:tabular-nums}#prog{flex:1;max-width:320px;margin:0 auto;height:13px;border:3px solid var(--ink);border-radius:8px;background:var(--paper);overflow:hidden}#prog i{display:block;height:100%;width:0;background:var(--sun)}
+#msg{position:absolute;top:24%;left:0;right:0;text-align:center;font:700 38px/1 "Passion One",Impact,sans-serif;padding:0 60px}
+.pads{position:absolute;bottom:calc(12px + var(--b));display:flex;gap:12px}.pads.L{left:calc(18px + var(--l))}.pads.R{right:calc(18px + var(--r));align-items:end}
+.pads button{width:76px;height:76px;border-radius:50%;padding:0;background:#fff6e2dd;line-height:1}.pads #gas{width:92px;height:92px;background:#f0452fe6;color:#fff;font-size:22px}.pads .on{filter:brightness(.82);transform:translateY(2px)}
+/* motion on: the whole left half brakes and the whole right half is gas */
+#hud.tilt .pads.L{display:none}#hud.tilt .pads.R{inset:calc(64px + var(--t)) 0 0;gap:0;align-items:stretch}
+#hud.tilt .pads button{flex:1;width:auto;height:auto;border:0;border-radius:0;background:none;box-shadow:none;transform:none;filter:none;color:#fff;font-size:20px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:calc(14px + var(--b));text-shadow:0 0 4px #17131f,0 1px 6px #17131f}#hud.tilt .pads .on{color:#ffc629}
+#over{position:absolute;inset:0;display:grid;place-items:center;background:#17131f66}#over div{background:var(--paper);border:3px solid var(--ink);border-radius:20px;padding:16px 20px;width:min(430px,86%);text-align:center;box-shadow:0 5px 0 var(--ink)}#over h2{font-size:38px}#over p{margin:6px 0 12px;font-size:18px;white-space:pre-line}#over nav{display:flex;gap:9px}#over nav button{flex:1}#os{font-size:40px;line-height:1.1}
+</style>
+<section id="hud" hidden><div id="top"><span id="time" class="white">0.00</span><div id="prog"><i></i></div><button id="retry">Retry</button><button id="pause">Pause</button></div><div id="msg" class="white" role="status"></div>
+<div class="pads L"><button id="lb">Lean<br>back</button><button id="lf">Lean<br>front</button></div><div class="pads R"><button id="brk">Brake</button><button id="gas">Gas</button></div></section>
+<section id="over" hidden><div><h2 id="ot"></h2><span id="os" class="st"></span><p id="op"></p><nav><button id="oq">Tracks</button><button id="or">Retry</button><button id="on" class="hot">Next</button></nav></div></section>
+<style>
+#ctl{position:absolute;inset:0;display:grid;place-items:center;background:#17131f88}#ctl>div{background:var(--paper);border:3px solid var(--ink);border-radius:20px;padding:12px 18px;width:min(640px,94%);max-height:96%;overflow:auto;touch-action:pan-x pan-y;box-shadow:0 5px 0 var(--ink)}
+#ctl h2{font-size:30px}#ctl p{margin:4px 0 8px;font-size:16px;line-height:1.2}#rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 20px}#rows div{display:flex;align-items:center;gap:7px}#rows span{flex:1}#rows output{width:46px;text-align:center;font-weight:700}#rows button{width:44px;padding:0}
+#ctl nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#ctl nav button{flex:1 1 auto}#ver{font-size:15px;align-self:center}
+</style>
+<section id="ctl" hidden><div><h2>Controls</h2><p id="tn"></p><div id="rows"></div><nav><button id="tilt">Motion: off</button><button id="level">Set level</button><button id="reset">Reset</button><button id="snd">Sound: on</button><button id="done" class="hot">Done</button><span id="ver"></span></nav></div></section>
+</div>
+<script src="sim.js"></script><script src="art.js"></script><script src="game.js"></script>
+</body></html>
