@@ -69,18 +69,18 @@ const LEVELS=[
  {w:0,n:'Dust Off',t:'f460 h3,320,34 f240 j150,40 g120,40 f360 s300,-80 f240 s300,120 f240 h2,360,48 f420'},
  {w:0,n:'Lizard Leap',t:'f420 j150,48 g170,50 f360 h3,260,34 j160,54 g200,64 f380 s280,-90 f180 d60 f380 j150,50 g180,60 f440'},
  {w:0,n:'First Loop',t:'f760 l92 f460 h3,280,38 f220 j160,52 g180,60 f560 l96 f460'},
- {w:0,n:'Mirage',t:'f420 v620,120 f360 j150,50 g180,60 f380 u420,90 f300 v560,140 f280 h3,260,36 f440',flip:1},
+ {w:0,n:'Mirage',t:'f420 v620,120 f360 j170,86 g300,60 f620 u420,90 f300 v560,140 f280 h3,260,36 f440',flip:1},
  {w:1,n:'Switchback',t:'f420 s300,-130 f220 d70 f360 s280,-100 f200 h4,230,34 s380,200 j170,60 g230,80 f460 h3,280,44 f420'},
- {w:1,n:'Log Hop',t:'f420 j130,42 g130,20 i240 g130,30 i240 g130,40 f360 h3,260,40 j150,50 g170,30 i300 g140,70 f460',flip:1},
+ {w:1,n:'Log Hop',t:'f420 j130,42 g130,20 i240 g130,30 i240 g130,40 f360 h3,260,40 j170,86 g300,40 f620 j150,50 g170,30 i300 g140,70 f460',flip:1},
  {w:1,n:'Cold Pipe',t:'f420 u460,120 f260 u460,130 f300 s320,120 f220 l94 f420 v600,150 f260 j160,54 g210,80 f460'},
  {w:2,n:'Pier Pressure',t:'f420 x f380 j150,48 g180,50 f360 x f400 i260 g120,40 i240 g120,40 f420 h3,250,38 f340 x f420 j150,52 g190,60 f440'},
- {w:2,n:'Double Neon',t:'f760 l94 f520 l100 f420 v640,150 f300 j160,56 g220,80 f420 x f420 s340,130 f420',flip:1},
+ {w:2,n:'Double Neon',t:'f760 l94 f520 l100 f420 v640,150 f300 j170,86 g300,80 f620 x f420 s340,130 f420',flip:1},
  {w:2,n:'Undertow',t:'f420 s360,150 u460,130 f240 c150,42 g170,40 f480 v700,170 f320 d80 f360 h4,240,38 f440'},
  {w:3,n:'Smelter',t:'f420 c150,40 g180,60 f420 x f400 s360,160 f120 l100 f420 j160,56 g220,70 i320 g150,60 f460 v620,160 f420',flip:1},
  {w:3,n:'Overdrive',t:'f760 l100 f460 j160,56 g220,80 f420 x f400 u480,130 f240 v640,160 f360 l104 f420 c150,42 g190,60 f460 h4,250,42 f460',flip:1}
 ];
 // a computer rider's best time on the Normal bike, plus 5%; star times are measured from it
-const PAR=[8.7, 9.5, 9.1, 10.4, 11.7, 7.4, 10.8, 12.3, 11.3, 9.8, 11.2, 17.1];
+const PAR=[8.7, 9.3, 9.0, 11.6, 11.1, 9.7, 10.9, 11.9, 12.1, 9.8, 10.9, 16.6];
 const stars=(i,t,flips)=>t<=PAR[i]*1.06&&(!LEVELS[i].flip||flips)?3:t<=PAR[i]*1.3?2:1;
 function build(txt){
  let x=-400,y=0,cur=[[x,y]];const seg=[],lines=[],loops=[],spikes=[],veils=[];let thin=false;
@@ -137,34 +137,34 @@ function bump(r,rx,ry,c,e,mu){const vx=r.vx-r.w*ry,vy=r.vy+r.w*rx,vn=vx*c.nx+vy*
 // Everything is applied as turning force, so quick bikes answer sooner and long bikes later.
 const wrap=v=>Math.atan2(Math.sin(v),Math.cos(v));
 // The phone's angle is first followed by r.aim, which eases away, catches up a moment later and settles without overshoot.
-// The bike then rides on r.aim, so no movement of the hand reaches it as a jolt.
-function follow(r,inp,on,scrape){const c=r.c,sp=Math.sqrt(c.spin*900/c.inertia),ch=(inp.chase||1)*Math.sqrt(sp),k1=5.8*ch;
+// One rule turns the bike everywhere: same delay, same speed, same build-up on the ground, in the air and in a loop.
+// On the ground the bike's own weight and the pull of the engine are cancelled on top, so they cannot make it feel different.
+const FOLLOW={delay:8,grip:14,flip:2.7,more:4,most:6}; // catch-up rate; how tightly the bike rides on it; flip speed, extra per radian of tilt, limit (rad/s)
+function follow(r,inp,on,scrape,pull){const c=r.c,sp=Math.sqrt(c.spin*900/c.inertia),ch=(inp.chase||1)*Math.sqrt(sp),k1=FOLLOW.delay*ch,k0=FOLLOW.grip*ch;
  r.av+=(wrap(inp.ang-r.aim)*k1*k1-r.av*2*k1)*H;r.aim+=r.av*H;const tA=wrap(r.aim),tM=Math.abs(tA),th=inp.flip||.436;
- const loop=r.L.loops.find(l=>Math.hypot(r.x-l.x,r.y-l.y)<l.R),back=r.wh[0].on,front=r.wh[1].on,w=r.w;let al=0;
+ const loop=r.L.loops.find(l=>Math.hypot(r.x-l.x,r.y-l.y)<l.R),back=r.wh[0].on,front=r.wh[1].on,w=r.w;
  if(on==2)r.slope=r.a;else if(on){const q=r.wh[back?0:1];r.slope=Math.atan2(q.nx,-q.ny)+(loop?(back?-1:1)*Math.asin(Math.min(1,c.hw/(loop.R-WR))):0)}
- r.flipping=tM>(r.flipping?th-.06:th);const turn=Math.sign(tA)*Math.min(9.5,3.5+Math.max(0,tM-th)*8.5)*sp; // no end stop: hold the tilt and it keeps going round
- if(on){r.pu=0;const E=wrap(r.a-r.slope),ge=loop?Math.max(0,Math.cos(r.slope)+(r.vx*r.vx+r.vy*r.vy)/(loop.R*G*c.grav)):1;
-  const hold=q=>Math.sign(q)*G*c.grav*ge*(c.hw*Math.cos(Math.abs(q))-HC*Math.sin(Math.abs(q)))/c.inertia; // cancels the bike's own weight at that angle
-  const nose=front&&!back&&E>.06,planted=tA>=0&&E>=-.03&&!nose;
-  if(planted)r.lift=null;
-  else{let want,k=1,side=Math.abs(E)>.05?E:Math.sign(tA)*.01;
-   if(r.flipping){want=turn;r.lift=E;r.lv=w;if(Math.abs(E)<=.05)side=Math.sign(want)*.01}
-   else{const m=loop?Math.min(tM,Math.max(0,tM-.2)*2):tM,goal=tA<0?-m:nose?tA:0,k0=14*ch;if(r.lift==null){r.lift=E;r.lv=w}
-    r.lv+=((goal-r.lift)*k0*k0-r.lv*2*k0)*H;r.lift+=r.lv*H;want=Math.max(-7,Math.min(7,(r.lift-E)*12+r.lv*.6));k=Math.min(1,Math.max(Math.abs(r.lift),Math.abs(E)>.05?1:0)/.05)}
-   if(r.flipping||Math.abs(r.lift)>=.02||Math.abs(E)>=.03)al=Math.max(-220,Math.min(220,(want-w)*18+hold(side)*k))}
-  if(on==2)r.w*=1-H*.8}
- else{r.lift=null;let v;if(r.flipping)v=(turn-w)*4.5*ch;else{const k0=11*ch;v=wrap(tA+(loop?r.slope||0:0)-r.a)*k0*k0+(r.av-w)*2*k0}
-  // each turn starts gently and gathers strength over half a second; slowing down again is never held back
-  const dir=Math.abs(v)<4?0:Math.sign(v);if(v*w<-.5||dir&&dir!==r.pd){r.pu=0;r.pd=dir}else r.pu=Math.max(0,Math.min(.5,(r.pu||0)+(dir?H:-2*H)));
-  const lim=v*w<0?90:(8+34*(r.pu/.5)**1.4)*ch*(scrape?2:1);al=Math.max(-lim,Math.min(lim,v))}
- const j=(on?1500:420)*H;r.al=(r.al||0)+Math.max(-j,Math.min(j,al-(r.al||0)));if(on&&al==0)r.al=0;r.w+=r.al*H}
+ r.flipping=tM>(r.flipping?th-.06:th);const turn=Math.sign(tA)*Math.min(FOLLOW.most,FOLLOW.flip+Math.max(0,tM-th)*FOLLOW.more)*sp; // no end stop: hold the tilt and it keeps going round
+ let goal=tA,ff=r.av,weight=0;
+ if(on){const E=wrap(r.a-r.slope),nose=front&&!back&&E>.06;
+  if(tA>=0&&E>=-.03&&!nose){r.al=0;r.pu=0;if(on==2)r.w*=1-H*.8;return} // both wheels down and nothing asked for: the track decides
+  if(tA>=0&&!nose||tA<0&&E>.06&&!back){goal=0;ff=0}
+  if(loop&&!r.flipping){const m=Math.min(tM,Math.max(0,tM-.2)*2);goal=Math.sign(goal)*m;ff=0} // small unsteady tilts do not cost a loop
+  if(!r.flipping&&Math.abs(goal)<.02&&Math.abs(E)<.03){r.al=0;return}
+  const ge=loop?Math.max(0,Math.cos(r.slope)+(r.vx*r.vx+r.vy*r.vy)/(loop.R*G*c.grav)):1,side=Math.abs(E)>.02?E:r.flipping?Math.sign(turn)*.01:goal;
+  weight=Math.sign(side)*G*c.grav*ge*(c.hw*Math.cos(Math.abs(E))-HC*Math.sin(Math.abs(E)))/c.inertia*Math.min(1,Math.max(Math.abs(goal),Math.abs(E))/.05)-pull}
+ const at=on||loop?(r.slope||0)+goal:goal,v=r.flipping?(turn-w)*7*ch:wrap(at-r.a)*k0*k0+(ff-w)*2*k0;
+ // each turn starts gently and gathers strength; slowing down again is never held back
+ const dir=Math.abs(v)<4?0:Math.sign(v);if(v*w<-.5||dir&&dir!==r.pd){r.pu=0;r.pd=dir}else r.pu=Math.max(0,Math.min(.4,(r.pu||0)+(dir?H:-2*H)));
+ const lim=v*w<0?90:(12+34*(r.pu/.4)**1.3)*ch*(scrape&&!on?2:1),j=700*H,al=Math.max(-lim,Math.min(lim,v));r.al=(r.al||0)+Math.max(-j,Math.min(j,al-(r.al||0)));
+ r.w+=(r.al+weight)*H}
 // inp: gas 0..1, brake 0..1, lean -1 (back) .. 1 (forward); or tilt with ang
 function step(r,inp){if(r.dead||r.done)return;const c=r.c,L=r.L;r.t+=H;r.hits.length=0;
  L.loops.forEach((l,i)=>{const dx=r.x-l.x;if(r.y<l.y&&Math.hypot(dx,r.y-l.y)<l.R)r.ph[i]=dx<0?1:0;else if(dx<-l.R-70)r.ph[i]=0;else if(dx>l.R+70)r.ph[i]=1});
  r.vy+=G*c.grav*H;
  // rider's weight moves over about a tenth of a second
  r.lean+=(Math.max(-1,Math.min(1,inp.lean||0))-r.lean)*(1-Math.exp(-H*16));
- let on=0,scrape=false,wall=false;const vx0=r.vx,wx0=r.w;const ring=L.loops.find(l=>Math.hypot(r.x-l.x,r.y-l.y)<l.R),v0=Math.hypot(r.vx,r.vy),K=G/2/REST;let work=0;
+ let on=0,scrape=false,wall=false;const vx0=r.vx,wx0=r.w;const ring=L.loops.find(l=>Math.hypot(r.x-l.x,r.y-l.y)<l.R),v0=Math.hypot(r.vx,r.vy),K=G/2/REST;let work=0,pull=0;
  for(let i=0;i<2;i++){const W=r.wh[i],[rx,ry]=place(r,i?c.hw:-c.hw,HC),cs=touch(r,r.x+rx,r.y+ry,WR),was=W.on;W.on=0;
   // a wheel that has just touched stays down instead of chattering; real take-offs are far quicker than this
   if(was&&!cs.length&&!ring&&(!i||!(inp.tilt?inp.ang<-.05:inp.lean<-.1))){const q=touch(r,r.x+rx,r.y+ry,WR+2.5)[0];if(q){const v=(r.vx-r.w*ry)*q.nx+(r.vy+r.w*rx)*q.ny;if(v>0&&v<75){const rn=rx*q.ny-ry*q.nx,j=-.9*v/(1+rn*rn/c.inertia);push(r,rx,ry,q.nx*j,q.ny*j)}}}let D=0;
@@ -176,7 +176,7 @@ function step(r,inp){if(r.dead||r.done)return;const c=r.c,L=r.L;r.t+=H;r.hits.le
    const tx=-q.ny,ty=q.nx,vt=vx*tx+vy*ty,cap=1.5*c.grip*Math.max(N,0),cx=rx-q.nx*WR,cy=ry-q.ny*WR;let F=-.03*vt; // tyres roll freely, so touching down costs no speed
    if(!i&&inp.gas){const top=TOP*Math.sqrt(c.power);F+=Math.min(730*c.force,c.power*150000/Math.max(60,vt))*Math.max(0,1-(Math.max(0,vt)/top)**8)*1.1*inp.gas};
    if(inp.brake){if(c.reverse){if(!i)F-=Math.min(520,60000/Math.max(60,-vt))*inp.brake}else F-=Math.sign(vt)*Math.min(430*c.brake*inp.brake,Math.abs(vt)/H*.5)}
-   F=Math.max(-cap,Math.min(cap,F));work+=F;push(r,cx,cy,tx*F*H,ty*F*H,.45);
+   F=Math.max(-cap,Math.min(cap,F));work+=F;push(r,cx,cy,tx*F*H,ty*F*H,.45);pull+=(cx*ty-cy*tx)*F/c.inertia*.45;
    if(q.d>D){D=q.d;W.nx=q.nx;W.ny=q.ny}W.on=1;W.s=vt/WR}
   on+=W.on;if(!W.on&&!i&&inp.gas)W.s+=(Math.max(W.s,55*Math.sqrt(c.power))-W.s)*H*6;W.r=(W.r||0)+W.s*H;
   const[wx,wy]=[r.x+rx,r.y+ry];for(const p of L.spikes)if(wx>p.x-8&&wx<p.x+p.w+8&&wy>p.y-34&&wy<p.y+10){if(c.tough){r.vx*=1-1.5*H;if(!p.z){p.z=1;r.vy-=90}}else return void(r.dead='spikes')}}
@@ -187,7 +187,7 @@ function step(r,inp){if(r.dead||r.done)return;const c=r.c,L=r.L;r.t+=H;r.hits.le
    if(v>lim&&!c.tough&&!(c.helmet&&(n=='head'||n=='rider'&&v<600)))return void(r.dead=n)}}
  // rotation: torque from the rider, more leverage while a wheel is on the ground
  // (sitting back must beat the weight on the front wheel; past the balance point the rider has to ease off)
- if(inp.tilt)follow(r,inp,on,scrape);else{r.lift=null;
+ if(inp.tilt)follow(r,inp,on,scrape,pull);else{r.lift=null;
   const lift=G*c.grav*hw*(r.lean<0?1.06+.14*c.spin:on==2?.62:.9),tq=r.lean*(on?lift:scrape?26000:15500*c.spin);
   r.w+=tq/c.inertia*H;r.w*=1-H*(on==2?.8:on?4.2:2.7)*c.damp}
  // In a loop the bike also has to be turned head over heels. Left alone, that steals speed on the way in and hands it back in a
