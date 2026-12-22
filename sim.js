@@ -7,7 +7,7 @@ const GIVE=2.5, REST=.6; // the tyre's own tiny give, too small to see: it lets 
 const TOP=1650, POWER=430000, PUSH=1550; // top speed, engine power and strongest push of a standard bike. Every other bike is worked out from these
 
 // ---- Abilities: independent and stackable. A bike is a look plus a list of these. ----
-const NORMAL={power:1,force:1,brake:1,mass:1,hw:32,inertia:900,spin:1,damp:1,grip:3.2,grav:1,helmet:false,tough:false,ghost:false,reverse:false};
+const NORMAL={power:1,force:1,brake:1,mass:1,hw:32,inertia:900,spin:1,damp:1,grip:3.2,grav:1,helmet:false,tough:false,ghost:false,reverse:false,awd:false,extra:false};
 const ABILITY={
  ACRO:{name:'Acro handling',txt:'Spins almost twice as fast',f:c=>{c.spin*=1.8;c.damp*=.95}},
  GHOST:{name:'Ghost phasing',txt:'Rider passes through the track, so it can ride upside down; also rides through violet ground',f:c=>{c.ghost=true}},
@@ -17,51 +17,104 @@ const ABILITY={
  LOW_GRAVITY:{name:'Low gravity',txt:'Longer, floatier jumps',f:c=>{c.grav*=.72}},
  SUPER:{name:'Super speed',txt:'Three times the engine power',f:c=>{c.power=3;c.force=1.5;c.grip*=1.25;c.brake*=1.5}},
  ULTRA:{name:'Ultra speed',txt:'Three and a half times the power',f:c=>{c.power=3.5;c.force=1.55;c.grip*=1.3;c.brake*=1.6}},
+ AWD:{name:'All wheel drive',txt:'The front wheel drives too',f:c=>{c.awd=true}},
+ EXTRA:{name:'Extra chance',txt:'Survives one crash per run',f:c=>{c.extra=true}},
+ TUNED:{name:'Faster engine',txt:'More power than a standard bike',f:(c,b)=>{const p=b.speed/100;c.power=p;c.force=1+(p-1)*.25;c.grip*=1+(p-1)*.12;c.brake*=1+(p-1)*.25}},
  REVERSE:{name:'Reverse',txt:'Brake drives you backward instead',f:c=>{c.reverse=true}}
 };
 const A=(...a)=>a;
-// name, look (body it is drawn from), abilities, speed reference, group, line for the garage
+// name, body it is drawn from, abilities, speed (100 = standard), group, line for the garage. The order here is the order in the garage.
+const G1='Shop',T1='1-star tournament',T2='2-star tournament',T3='3-star tournament',T4='4-star tournament',T5='5-star tournament',WT='World Tour',MORE='More bikes';
 const BIKES=[
- ['Normal','normal',A(),100,'Core','The baseline every other bike is measured against.'],
- ['Girl','girl',A(),100,'Core','Standard handling with swooping pink bodywork.'],
- ['Retro','retro',A(),100,'Core','Teardrop tank, deep fenders, wire wheels.'],
- ['Acrobatic','acro',A('ACRO'),100,'Core','A stripped stunt bike built to flip.'],
- ['Bronze','bronze',A(),100,'Core','A riveted cafe racer in warm bronze.'],
- ['Ninja','ninja',A(),100,'Core','Blacked out from blade to boot.'],
- ['High Tech','tech',A(),100,'Core','Hubless wheels and lit seams.'],
- ['Police','police',A(),100,'Core','Windshield, saddlebags and beacons.'],
- ['Silver','silver',A(),100,'Core','A chrome streamliner with covered wheels.'],
- ['Zombie','zombie',A('INDESTRUCTIBLE'),100,'Core','Held together by rust, bone and spite.'],
- ['Hog','hog',A('HOG'),100,'Core','A raked chopper that needs its own postcode.'],
- ['Ghost','ghost',A('GHOST'),100,'Core','Slips through ground that stops the rest.'],
- ['Army','army',A(),100,'Core','Girder fork, jerrycan, knobbly tires.'],
- ['Gold','gold',A(),100,'Core','A full-dress show bike in polished gold.'],
- ['Kids','kids',A('LOW_GRAVITY','SUPER_HELMET'),100,'Core','A tiny bike with a very large helmet.'],
- ['Super','super',A('SUPER','SUPER_HELMET'),300,'Core','Twin turbines. Watch the front wheel.'],
- ['Ultra','ultra',A('ULTRA','ACRO','INDESTRUCTIBLE'),350,'Core','Fastest, nimble and unbreakable.'],
- ['Acro Girl','girl',A('ACRO'),100,'Hybrid','Pink bodywork over a stunt chassis.'],
- ['Acro Ninja','ninja',A('ACRO'),100,'Hybrid','Turns over as quickly as it vanishes.'],
- ['Acro Ghost','ghost',A('GHOST','ACRO'),100,'Hybrid','Phases low, flips high.'],
- ['Ghost Ninja','ninja',A('GHOST'),100,'Hybrid','A shadow that walks through walls.'],
- ['Acro Hog','acro',A('HOG','ACRO'),100,'Hybrid','A long frame that still rotates.'],
- ['Acro Hog Ghost','ghost',A('HOG','ACRO','GHOST'),100,'Hybrid','Long, agile and only partly here.'],
- ['Hog Ghost','ghost',A('HOG','GHOST'),100,'Hybrid','A stretched phantom cruiser.'],
- ['Ninja Acro Ghost','ninja',A('ACRO','GHOST'),100,'Hybrid','Quick hands and no footprints.'],
- ['Ninja Acro Hog Ghost','ninja',A('ACRO','HOG','GHOST'),100,'Hybrid','Three traits under one black shell.'],
- ['Super Acro','super',A('SUPER','SUPER_HELMET','ACRO'),300,'Hybrid','Turbine power you can actually steer.'],
- ['Super Ghost','ghost',A('SUPER','SUPER_HELMET','GHOST'),300,'Hybrid','Through the hill before you see it.'],
- ['Super Acro Ghost','ghost',A('SUPER','SUPER_HELMET','ACRO','GHOST'),300,'Hybrid','Fast, agile, protected and spectral.'],
- ['Super Ninja Acro Hog','ninja',A('SUPER','ACRO','HOG'),300,'Hybrid','A black missile with a long fuse. No helmet.'],
- ['Super Acro Ninja','ninja',A('SUPER','SUPER_HELMET','ACRO'),300,'Hybrid','Turbine thrust in ninja armor.'],
- ['Kids Acro','kids',A('LOW_GRAVITY','SUPER_HELMET','ACRO'),100,'Hybrid','Floats like a balloon, spins like a top.'],
- ['Kids Acro Hog','kids',A('LOW_GRAVITY','SUPER_HELMET','ACRO','HOG'),100,'Hybrid','A toy bike, stretched.'],
- ['Kids Acro Hog Ninja','ninja',A('LOW_GRAVITY','ACRO','HOG'),100,'Hybrid','A long shadow that hangs in the air.'],
- ['All Bikes','ninja',A('SUPER','SUPER_HELMET','LOW_GRAVITY','ACRO','HOG'),300,'Hybrid','Nearly every trait at once.'],
- ['Agile Soul','ghost',A('GHOST','ACRO','REVERSE'),100,'Advanced','A spirit that can back out of trouble.'],
- ['Thunder Phantom','ghost',A('SUPER','GHOST','ACRO','REVERSE'),300,'Advanced','A storm with handlebars.']
+ ['Classic','normal',A(),100,G1,'The baseline every other bike is measured against.'],
+ ['Girl','girl',A(),100,G1,'Standard handling with swooping pink bodywork.'],
+ ['Ninja','ninja',A(),100,G1,'Blacked out from blade to boot.'],
+ ['Bronze','bronze',A(),100,G1,'A riveted cafe racer in warm bronze.'],
+ ['Gold','gold',A(),100,G1,'A full-dress show bike in polished gold.'],
+ ['Army','army',A(),100,G1,'Girder fork, jerrycan, knobbly tires.'],
+ ['Ghost','ghost',A('GHOST'),100,G1,'Barely here. Rides either way up.'],
+ ['Acrobatic','acro',A('ACRO'),100,G1,'A stripped stunt bike built to flip.'],
+ ['Zombie','zombie',A('INDESTRUCTIBLE'),100,G1,'Held together by rust, bone and spite.'],
+ ['Hog','hog',A('HOG'),100,G1,'A raked chopper that needs its own postcode.'],
+ ['Easy','kids',A('LOW_GRAVITY','SUPER_HELMET'),100,G1,'A tiny bike with a very large helmet.'],
+ ['Super','super',A('SUPER','SUPER_HELMET'),300,G1,'Twin turbines. Watch the front wheel.'],
+ ['Ultra','ultra',A('ULTRA','ACRO','INDESTRUCTIBLE'),350,G1,'Fastest, nimble and unbreakable.'],
+ ['Rewinder','bronze',A(),100,T1,'Painted to go back. Only goes forward.'],
+ ['Tanker','tanker',A(),100,T1,'More fuel than it will ever need.'],
+ ['Scooter','scoot',A(),100,T1,'Step through, sit up, hold on.'],
+ ['Kitty','girl',A(),100,T1,'Ears up, tail out, nine lives not included.'],
+ ['Chopper Wannabe','retro',A(),100,T1,'All the handlebar, none of the length.'],
+ ['Skull Rider','normal',A(),100,T1,'Bone on black.'],
+ ['Lucky','normal',A(),100,T1,'Four leaves and a horseshoe.'],
+ ['1WD','acro',A(),100,T1,'One driven wheel, proudly labeled.'],
+ ['Wild Wings','ninja',A(),100,T1,'White, green flames and a pair of wings.'],
+ ['Black Friday','super',A(),100,T1,'Everything must go. Fast.'],
+ ['Kickass','bronze',A(),100,T2,'Red, black and spoiling for it.'],
+ ['Walker','tech',A('SUPER_HELMET'),100,T2,'An armored machine with a hard head.'],
+ ['XReverse','tech',A('REVERSE'),100,T2,'The brake is a second gas pedal.'],
+ ['HedgeHog','hog',A('HOG'),100,T2,'Long, low and prickly.'],
+ ['Acrobat','acro',A('ACRO'),100,T2,'The circus is in town.'],
+ ['Amulet','gold',A('EXTRA'),100,T2,'The charm saves you once per run.'],
+ ['Wraith','ghost',A('GHOST'),100,T2,'Cold smoke on two wheels.'],
+ ['AWD','army',A('AWD'),100,T2,'Both wheels pull.'],
+ ['Super Trooper','super',A('SUPER'),300,T2,'White armor, big engine, no safety net.'],
+ ['Old School','retro',A(),100,T3,'Cream, brown and checkered.'],
+ ['Bitter Behind','zombie',A('REVERSE','SUPER_HELMET'),100,T3,'Spikes where you would sit.'],
+ ['Undead Acrobat','acro',A('ACRO','SUPER_HELMET'),100,T3,'Dead for years, still landing flips.'],
+ ['AcrobatHog','acro',A('ACRO','HOG'),100,T3,'A stretched big-top stunt bike.'],
+ ['Amulet Hog','gold',A('EXTRA','HOG'),100,T3,'A long bike with one spare life.'],
+ ['Phantom','ghost',A('GHOST','REVERSE'),100,T3,'Comes and goes in both directions.'],
+ ['Rebel AWD','hog',A('AWD','HOG'),100,T3,'A flamed chopper that pulls from both ends.'],
+ ['Cheetah','ninja',A('SUPER','ACRO'),300,T3,'Spotted once, gone twice.'],
+ ['Free Wheel','ultra',A('SUPER','AWD'),300,T3,'Super speed through both wheels.'],
+ ['Doorbuster','normal',A('SUPER','SUPER_HELMET'),300,T3,'Opens doors the hard way.'],
+ ['High Tech','tech',A(),100,T4,'Hubless wheels and lit seams.'],
+ ['Ninja Zombie','ninja',A('SUPER_HELMET','REVERSE','ACRO'),100,T4,'Silent, agile and already dead.'],
+ ['Agile Soul','ghost',A('GHOST','REVERSE','ACRO'),100,T4,'A spirit that can back out of trouble.'],
+ ['Grim Reaper','hog',A('SUPER_HELMET','HOG','ACRO'),100,T4,'He rides long, and he is early.'],
+ ['Blue Angel','ghost',A('REVERSE','GHOST','SUPER'),300,T4,'Wings, a halo and super speed.'],
+ ['Pirate','hog',A('HOG','AWD','EXTRA'),100,T4,'Timber frame, black flag, one more chance.'],
+ ['Thunder Phantom','ghost',A('SUPER','GHOST','REVERSE','ACRO'),300,T5,'A storm with handlebars.'],
+ ['Bandida','hog',A('HOG','AWD','EXTRA','SUPER'),300,T5,'Long, fast, grippy and hard to catch.'],
+ ['Maniac','zombie',A('ACRO','SUPER_HELMET','REVERSE','HOG'),100,T5,'Nobody at the wheel is well.'],
+ ['Black Thunder','ultra',A('SUPER','AWD','ACRO','SUPER_HELMET'),300,T5,'Black paint, yellow bolts, no patience.'],
+ ['USA','gold',A('TUNED'),300,WT,'Super Bike speed without the crash protection.'],
+ ['England','gp',A('TUNED'),220,WT,'Saint George on two wheels. Nearly as fast as the Super.'],
+ ['Italy','ninja',A('TUNED'),140,WT,'Green, white, red and quick.'],
+ ['Brazil','gp',A('TUNED'),130,WT,'Green and gold with a head start.'],
+ ['Australia','girl',A('TUNED'),120,WT,'The Southern Cross at full tilt.'],
+ ['Netherlands','tech',A(),100,WT,'Red, white and blue in level bands.'],
+ ['Belgium','tech',A(),100,WT,'Black, gold and red from tail to nose.'],
+ ['France','gp',A(),100,WT,'The tricolor, end to end.'],
+ ['Argentina','super',A(),100,WT,'Sky blue, white and the sun.'],
+ ['Germany','ultra',A(),100,WT,'Black, red and gold in level bands.'],
+ ['Mexico','super',A(),100,WT,'Green, white and red with the eagle in the middle.'],
+ ['Spain','ninja',A(),100,WT,'Red and gold.'],
+ ['Japan','gp',A(),100,WT,'White with the red sun.'],
+ ['Retro','retro',A(),100,MORE,'Teardrop tank, deep fenders, wire wheels.'],
+ ['Police','police',A(),100,MORE,'Windshield, saddlebags and beacons.'],
+ ['Silver','silver',A(),100,MORE,'A chrome streamliner with covered wheels.'],
+ ['Acro Girl','girl',A('ACRO'),100,MORE,'Pink bodywork over a stunt chassis.'],
+ ['Acro Ninja','ninja',A('ACRO'),100,MORE,'Turns over as quickly as it vanishes.'],
+ ['Acro Ghost','ghost',A('GHOST','ACRO'),100,MORE,'Phases low, flips high.'],
+ ['Ghost Ninja','ninja',A('GHOST'),100,MORE,'A shadow that walks through walls.'],
+ ['Acro Hog','acro',A('HOG','ACRO'),100,MORE,'A long frame that still rotates.'],
+ ['Acro Hog Ghost','ghost',A('HOG','ACRO','GHOST'),100,MORE,'Long, agile and only partly here.'],
+ ['Hog Ghost','ghost',A('HOG','GHOST'),100,MORE,'A stretched phantom cruiser.'],
+ ['Ninja Acro Ghost','ninja',A('ACRO','GHOST'),100,MORE,'Quick hands and no footprints.'],
+ ['Ninja Acro Hog Ghost','ninja',A('ACRO','HOG','GHOST'),100,MORE,'Three traits under one black shell.'],
+ ['Super Acro','super',A('SUPER','SUPER_HELMET','ACRO'),300,MORE,'Turbine power you can actually steer.'],
+ ['Super Ghost','ghost',A('SUPER','SUPER_HELMET','GHOST'),300,MORE,'Through the hill before you see it.'],
+ ['Super Acro Ghost','ghost',A('SUPER','SUPER_HELMET','ACRO','GHOST'),300,MORE,'Fast, agile, protected and spectral.'],
+ ['Super Ninja Acro Hog','ninja',A('SUPER','ACRO','HOG'),300,MORE,'A black missile with a long fuse. No helmet.'],
+ ['Super Acro Ninja','ninja',A('SUPER','SUPER_HELMET','ACRO'),300,MORE,'Turbine thrust in ninja armor.'],
+ ['Kids Acro','kids',A('LOW_GRAVITY','SUPER_HELMET','ACRO'),100,MORE,'Floats like a balloon, spins like a top.'],
+ ['Kids Acro Hog','kids',A('LOW_GRAVITY','SUPER_HELMET','ACRO','HOG'),100,MORE,'A toy bike, stretched.'],
+ ['Kids Acro Hog Ninja','ninja',A('LOW_GRAVITY','ACRO','HOG'),100,MORE,'A long shadow that hangs in the air.'],
+ ['All Bikes','ninja',A('SUPER','SUPER_HELMET','LOW_GRAVITY','ACRO','HOG'),300,MORE,'Nearly every trait at once.']
 ].map(([n,look,ab,speed,grp,d],i)=>({i,n,look,ab,speed,grp,d}));
 const has=(b,a)=>b.ab.includes(a);
-function config(b){const c={...NORMAL};for(const a of b.ab)ABILITY[a].f(c);return c}
+function config(b){const c={...NORMAL};for(const a of b.ab)ABILITY[a].f(c,b);return c}
 
 // ---- Tracks ----
 // f len | s len,dy slope | h n,len,height hills | u len,depth half-pipe | j len,height ramp | c radius,angle curved ramp
@@ -171,7 +224,11 @@ function follow(r,inp,on,scrape,pull){const c=r.c,sp=Math.sqrt(c.spin*900/c.iner
  let off=wrap(r.aim-r.a);if(Math.abs(off)>.25){r.aim=r.a+Math.sign(off)*.25;off=wrap(r.aim-r.a)}
  r.w+=(Math.max(-110,Math.min(110,off*k0*k0+(r.av-r.w)*2*k0))+weight)*H}
 // inp: gas 0..1, brake 0..1, lean -1 (back) .. 1 (forward); or tilt with ang
-function step(r,inp){if(r.dead||r.done)return;
+// one crash per run is forgiven on bikes with an extra chance: the bike is set back on its wheels where it last rode safely
+function step(r,inp){const c=r.c;step1(r,inp);
+ if(r.wh[0].on&&r.wh[1].on&&!r.dead&&!r.over&&Math.abs(Math.atan2(Math.sin(r.a),Math.cos(r.a)))<.7&&!(r.t-(r.mark?r.mark[3]:-1)<.25)){r.spot=r.mark;r.mark=[r.x,r.y,r.a,r.t]}
+ if(r.dead&&c.extra&&!r.used){const p=r.spot||r.mark||[0,-WR-HC+REST,0];r.used=true;r.saved=1;r.dead=null;r.x=p[0];r.y=p[1]-3;r.a=p[2];r.w=r.av=0;r.aim=r.a;r.vx=350;r.vy=0;r.safe=.9;r.head=null;r.pace=r.keep=r.spot=null;r.plant=true;r.over=false;r.spin=r.air=0}}
+function step1(r,inp){if(r.dead||r.done)return;if(r.safe>0)r.safe-=H;
  // the brake builds up over about a third of a second
  r.br=inp.brake?Math.min(inp.brake,(r.br||0)+H*2.5):0;const c=r.c,L=r.L;r.t+=H;r.hits.length=0;
  L.loops.forEach((l,i)=>{const dx=r.x-l.x;if(r.y<l.y&&Math.hypot(dx,r.y-l.y)<l.R)r.ph[i]=dx<0?1:0;else if(dx<-l.R-90)r.ph[i]=0;else if(dx>l.R+90)r.ph[i]=1});
@@ -188,15 +245,15 @@ function step(r,inp){if(r.dead||r.done)return;
    if(q.d>GIVE){bump(r,rx,ry,q,0,0);r.x+=q.nx*(q.d-GIVE)*.5;r.y+=q.ny*(q.d-GIVE)*.5}
    N=Math.min(N,9000);push(r,rx,ry,q.nx*N*H,q.ny*N*H);
    const tx=-q.ny,ty=q.nx,vt=vx*tx+vy*ty,cap=1.5*c.grip*Math.max(N,0),cx=rx-q.nx*WR,cy=ry-q.ny*WR;let F=-.03*vt; // tyres roll freely, so touching down costs no speed
-   if(!i&&inp.gas){const top=TOP*c.power**.27;F+=Math.min(PUSH*c.force,c.power*POWER/Math.max(60,vt))*Math.max(0,1-(Math.max(0,vt)/top)**8)*inp.gas};
-   if(r.br){if(c.reverse){if(!i)F-=Math.min(800,c.power*200000/Math.max(60,-vt))*r.br}else F-=Math.sign(vt)*Math.min(690*c.brake*r.br,Math.abs(vt)/H*.5)}
+   if((!i||c.awd)&&inp.gas){const top=TOP*c.power**.27;F+=Math.min(PUSH*c.force,c.power*POWER/Math.max(60,vt))*Math.max(0,1-(Math.max(0,vt)/top)**8)*inp.gas*(c.awd&&r.down==2?.5:1)};
+   if(r.br){if(c.reverse){if(!i||c.awd)F-=(c.awd&&r.down==2?.5:1)*Math.min(800,c.power*200000/Math.max(60,-vt))*r.br}else F-=Math.sign(vt)*Math.min(690*c.brake*r.br,Math.abs(vt)/H*.5)}
    F=Math.max(-cap,Math.min(cap,F));work+=F;push(r,cx,cy,tx*F*H,ty*F*H,.32);pull+=(cx*ty-cy*tx)*F/c.inertia*.32;
    if(q.d>D){D=q.d;W.nx=q.nx;W.ny=q.ny}W.on=1;W.s=vt/WR}
   on+=W.on;if(!W.on&&!i&&inp.gas)W.s+=(Math.max(W.s,55*Math.sqrt(c.power))-W.s)*H*6;W.r=(W.r||0)+W.s*H;
-  const[wx,wy]=[r.x+rx,r.y+ry];for(const p of L.spikes)if(wx>p.x-8&&wx<p.x+p.w+8&&wy>p.y-34&&wy<p.y+10){if(c.tough){r.vx*=1-1.5*H;if(!p.z){p.z=1;r.vy-=90}}else return void(r.dead='spikes')}}
+  const[wx,wy]=[r.x+rx,r.y+ry];for(const p of L.spikes)if(wx>p.x-8&&wx<p.x+p.w+8&&wy>p.y-34&&wy<p.y+10){if(c.tough||r.safe>0){r.vx*=1-1.5*H;if(!p.z){p.z=1;r.vy-=90}}else return void(r.dead='spikes')}}
  // Only the wheels and the rider's head can touch anything. The frame and the rider's body pass straight through track and obstacles.
  // A ghost rider's head passes through as well, so a ghost bike can ride along upside down on its two wheels.
- if(!c.ghost){const[hx,hy,rad]=HEAD,[rx,ry]=place(r,hx,hy);for(const q of touch(r,r.x+rx,r.y+ry,rad)){
+ if(!c.ghost&&!(r.safe>0)){const[hx,hy,rad]=HEAD,[rx,ry]=place(r,hx,hy);for(const q of touch(r,r.x+rx,r.y+ry,rad)){
    if(!c.tough&&!c.helmet)return void(finish(r)||(r.dead='head'));
    const v=bump(r,rx-q.nx*rad,ry-q.ny*rad,q,.18,.35);r.x+=q.nx*q.d*.35;r.y+=q.ny*q.d*.35;scrape=true;if(v>120)r.hits.push(v)}}
  // rotation: torque from the rider, more leverage while a wheel is on the ground
@@ -212,7 +269,7 @@ function step(r,inp){if(r.dead||r.done)return;
  if(on&&!ring&&(r.pace||!r.wasOn&&r.air>.05)){let nx=0,ny=0;for(const q of r.wh)if(q.on){nx+=q.nx;ny+=q.ny}const m=Math.hypot(nx,ny)||1,tx=-ny/m,ty=nx/m,vt=r.vx*tx+r.vy*ty,p=r.pace||(r.pace={v:Math.min(v0,Math.max(Math.abs(vx0),Math.abs(vt))),s:Math.sign(vx0)||1,t:.3});
   if(wall||tx<.3)r.pace=null;else{p.v=Math.max(0,p.v+(work*p.s+G*c.grav*ty*p.s)*H);const add=p.v-vt*p.s;if(add>0){r.vx+=tx*add*p.s;r.vy+=ty*add*p.s}}}
  if(r.pace&&((r.pace.t-=H)<0||ring))r.pace=null;
- r.wasOn=on;
+ r.wasOn=r.down=on;
  const ad=1-H*.02;r.vx*=ad;r.vy*=ad;
  r.x+=r.vx*H;r.y+=r.vy*H;r.a+=r.w*H;
  // flips are counted from real rotation while airborne

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Race Bike Pro</title>
-<meta name="claude:search" content="A physics-driven side-view motorcycle stunt racer for phones, played in landscape. Pick from 37 illustrated bikes that inherit abilities such as acrobatic spin, ghost phasing and super speed, tilt the phone to lean, then ride 12 tracks of ramps, loops, gaps and spike pits for stars. A trials-style bike racing game.">
+<meta name="claude:search" content="A physics-driven side-view motorcycle stunt racer for phones, played in landscape. Pick from 86 illustrated bikes that inherit abilities such as acrobatic spin, ghost phasing and super speed, tilt the phone to lean, then ride 12 tracks of ramps, loops, gaps and spike pits for stars. A trials-style bike racing game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#12605f"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Race Bike Pro">
@@ -34,10 +34,10 @@ canvas#c{position:absolute;inset:0;width:100%;height:100%}
 .bar{display:grid;grid-template-columns:62px 1fr 34px;gap:8px;align-items:center;font-size:15px;line-height:1.25}.bar i{height:9px;border-radius:5px;border:2px solid var(--ink);background:#e2d3b4;overflow:hidden}.bar b{display:block;height:100%;background:var(--hot)}.bar span:last-child{text-align:right}
 #traits{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}#traits span{border-radius:7px;padding:1px 8px;font-size:15px;color:#fff;background:var(--ink)}
 #rail{grid-column:1/-1;display:flex;gap:7px;overflow-x:auto;scroll-snap-type:x proximity;touch-action:pan-x pan-y;scrollbar-width:none;padding:2px 2px 5px}#rail::-webkit-scrollbar,#cards::-webkit-scrollbar{display:none}
-#rail button{flex:0 0 92px;height:66px;padding:0;scroll-snap-align:center;background:#bfe0d9;overflow:hidden;position:relative}#rail button[aria-pressed=true]{background:var(--sun)}#rail canvas{width:86px;height:60px;display:block}
+#rail button{flex:0 0 92px;height:66px;padding:0;scroll-snap-align:center;background:#bfe0d9;overflow:hidden;position:relative}#rail .grp{flex:0 0 auto;align-self:center;writing-mode:vertical-rl;transform:rotate(180deg);max-height:64px;font-size:13px;line-height:1.05;font-weight:700;text-align:center;color:#fff;background:var(--ink);border-radius:7px;padding:5px 3px;min-height:52px}#bg{display:block;font-size:14px;font-weight:700;line-height:1;opacity:.75}#rail button[aria-pressed=true]{background:var(--sun)}#rail canvas{width:86px;height:60px;display:block}
 </style>
 <section id="garage" class="scr"><header><h1 class="white">Race Bike Pro</h1><span id="hv"></span><button id="full" hidden>Full screen</button><button id="upd" class="sun" hidden>Update</button><button id="set">Controls</button><button id="go" class="hot" style="font-size:22px;padding:0 26px">Tracks</button></header>
-<div id="info"><h2 id="bn"></h2><p id="bd"></p><div id="bars"></div><div id="traits"></div></div><div id="rail" aria-label="Bikes"></div></section>
+<div id="info"><small id="bg"></small><h2 id="bn"></h2><p id="bd"></p><div id="bars"></div><div id="traits"></div></div><div id="rail" aria-label="Bikes"></div></section>
 <style>
 #tracks{background:#0d3f45cc;display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px}#tracks header{display:flex;align-items:center;gap:14px}#tracks h2{font-size:32px;margin-right:auto}
 #cards{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,minmax(0,1fr));grid-auto-columns:minmax(222px,31%);gap:10px;overflow-x:auto;touch-action:pan-x pan-y;scroll-snap-type:x proximity;padding-bottom:6px;scrollbar-width:none}
