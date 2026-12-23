@@ -1,7 +1,7 @@
 {
   "name": "Race Bike Pro",
   "short_name": "Race Bike Pro",
-  "description": "A physics-driven motorcycle stunt racer with 86 bikes, 36 tracks and motion control.",
+  "description": "A physics-driven motorcycle stunt racer with 86 bikes, 32 tracks and motion control.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
