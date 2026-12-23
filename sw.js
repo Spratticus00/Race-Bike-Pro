@@ -1,5 +1,5 @@
 // Offline support. Network first, so players get updates when online; the saved copy covers the rest.
-const CACHE = 'race-bike-pro-v1.10';
+const CACHE = 'race-bike-pro-v1.11';
 const FILES = ['./', 'index.html', 'sim.js', 'art.js', 'game.js', 'manifest.webmanifest', 'fonts/passion-one-700.woff2', 'fonts/barlow-condensed-600.woff2', 'fonts/barlow-condensed-700.woff2', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));

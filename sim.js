@@ -121,32 +121,68 @@ function config(b){const c={...NORMAL};for(const a of b.ab)ABILITY[a].f(c,b);ret
 // g len,dy gap | d dy vertical drop | l radius loop | i len floating island | x spike pit | v len,height spectral hill
 const WORLDS=['Copper Canyon','Pine Summit','Harbor Night','Iron Foundry'];
 const LEVELS=[
- {w:0,n:'Dust Off',t:'f460 h3,320,34 f240 j150,40 g120,40 f360 s300,-80 f240 s300,120 f240 h2,360,48 f420'},
- {w:0,n:'Lizard Leap',t:'f420 j150,48 g170,50 f360 h3,260,34 j160,54 g200,64 f380 s280,-90 f180 d60 f380 j150,50 g180,60 f440'},
- {w:0,n:'First Loop',t:'f760 l92 f460 h3,280,38 f220 j160,52 g180,60 f560 l96 f460'},
- {w:0,n:'Mirage',t:'f420 v620,120 f360 j170,86 g300,60 f620 u420,90 f300 v560,140 f280 h3,260,36 f440',flip:1},
- {w:1,n:'Switchback',t:'f420 s300,-130 f220 d70 f360 s280,-100 f200 h4,230,34 s380,200 j170,60 g230,80 f460 h3,280,44 f420'},
- {w:1,n:'Log Hop',t:'f420 j130,42 g130,20 i240 g130,30 i240 g130,40 f360 h3,260,40 j170,86 g300,40 f620 j150,50 g170,30 i300 g140,70 f460',flip:1},
- {w:1,n:'Cold Pipe',t:'f420 u460,120 f260 u460,130 f300 s320,120 f220 l94 f420 v600,150 f260 j160,54 g210,80 f460'},
- {w:2,n:'Pier Pressure',t:'f420 x f380 j150,48 g180,50 f360 x f400 i260 g120,40 i240 g120,40 f420 h3,250,38 f340 x f420 j150,52 g190,60 f440'},
- {w:2,n:'Double Neon',t:'f760 l94 f520 l100 f420 v640,150 f300 j170,86 g300,80 f620 x f420 s340,130 f420',flip:1},
- {w:2,n:'Undertow',t:'f420 s360,150 u460,130 f240 c150,42 g170,40 f480 v700,170 f320 d80 f360 h4,240,38 f440'},
- {w:3,n:'Smelter',t:'f420 j170,86 g300,80 f620 x f400 s360,160 f120 l100 f420 j160,56 g220,70 i320 g150,60 f460 v620,160 f420',flip:1},
- {w:3,n:'Overdrive',t:'f760 l100 f460 j170,86 g300,80 f620 x f400 u480,130 f240 v640,160 f360 l104 f420 c150,42 g190,60 f460 h4,250,42 f460',flip:1}
+ {w:0,n:'Red Ridges',t:`# f700 r460,90 f260 r420,120 r420,120 f420 h3,250,46 f360 ! f260 [230 f200 r380,80 f220 r380,80 f260 h3,240,44 f200 ] f420 r520,170 f420 u420,130 f360 ! f240 [235 r360,80 r360,80 f240 k110,18 f260 ] s420,-150 f260 r460,150 f260 s400,180 f360 r520,180 f900`},
+ {w:0,n:'Broken Mesa',t:`# f720 j220,56 g300,30 f420 ! f240 [230 k90,20 f200 k90,22 f200 j160,44 g240,20 f260 k90,22 f220 ] f380 r420,140 f460 ! f260 d190 f240 [235 f200 j150,40 g230,30 f200 j150,40 g230,30 f220 k70,22 k70,22 f200 ] f560 g250,60 f260 g250,60 f420 r440,150 f420 ! f240 [230 f180 j160,46 g250,0 f200 k100,24 f200 j160,46 g250,40 f240 ] f380 r440,150 f880`},
+ {w:0,n:'Needle Pass',t:`# f700 ! f220 [240 f160 j140,44 g230,20 f190 j70,24 g220,10 f190 j70,24 g220,10 f190 j70,24 g230,20 f260 ] f480 r420,150 t150 f560 ! f240 [235 f200 j130,42 d42 t130 f260 h3,220,40 f160 j130,42 d42 t130 f260 ] f460 f200 ! f240 e230,540,60,280 f960 r440,150 r440,150 f420 ! f240 [240 g230,40 f200 g230,40 f200 j80,28 g220,10 f190 j80,28 g220,10 f260 ] d200 f420 r440,160 t190 f880`},
+ {w:0,n:'Boulder Field',t:`# f700 b46,22 f420 ! f200 [230 b60,28 f220 b60,28 f220 b46,22 b46,22 f260 r360,70 f220 b64,30 f200 ] f420 j200,70 g340,20 f420 ! f260 [235 b56,30 f200 b56,30 f200 b70,36 f240 j150,42 g230,10 f200 b60,28 f260 ] d160 f380 r480,170 b80,44 f420 ! f240 [230 b56,30 f140 b56,30 f140 b56,30 f240 k100,24 f160 b64,32 f240 ] f420 ! f240 e230,540,60,260 f940 j220,80 g340,-20 f300 b70,33 f880`},
+ {w:0,n:'Low Bridge',t:`# f620 r420,130 f420 ! f300 [104 f420 ] f260 [270 r340,70 f220 j150,42 g230,20 f260 ] f420 ! f260 k80,22 f220 [102 f520 ] f360 r440,160 f480 ! f240 [260 f180 j130,42 d42 t120 f260 h3,220,40 f200 ] [104 f300 ] f420 ! f200 e230,520,60,250 f900 r440,150 f420 ! f260 [104 f260 ] [270 j150,44 g240,10 f200 k90,24 f180 k90,24 f240 ] f880`},
+ {w:0,n:'Vulture Gulch',t:`# f700 j220,70 g320,40 f280 b56,26 f260 g260,40 f420 ! f240 [280 r360,80 f200 j130,42 d42 t130 f240 k80,24 f160 k80,24 f240 ] d210 f900 l200 f460 ! f240 [330 j190,64 a130,178,34 g280,50 f340 j190,64 a130,178,34 g280,50 f300 ] f420 e230,540,60,260 f900 ! f220 [280 j80,28 g220,10 f190 j80,28 g220,10 f190 g230,60 f220 b60,28 f220 ] f420 r460,180 t200 f880`},
+
+ {w:1,n:'Creek Crossing',t:`# f680 s500,-190 u520,170 f320 s360,150 f300 ! f220 [240 h3,240,46 f160 j120,40 g230,20 i210 g220,20 i230 g230,40 f260 u420,90 f220 ] f420 u600,220 f360 ! f260 d200 f260 [235 b60,28 f200 h4,220,42 f200 j140,42 g230,10 f220 b56,26 f220 ] f380 u420,150 u420,150 f420 ! f240 [240 g230,40 i220 g230,40 f240 k90,24 f200 h2,240,46 f220 ] s400,-170 f460 ! f220 e230,560,60,320 f960 u620,240 f880`},
+ {w:1,n:'Log Ladder',t:`# f660 k90,22 f260 ! f200 [250 k90,24 f150 k90,26 f150 k90,28 f260 b46,22 f140 k90,26 f220 ] f380 s360,-150 f260 k110,28 g230,50 f300 ! f220 [270 k110,28 g220,40 f220 k110,28 g220,40 f220 b50,24 f150 b58,28 f150 b66,32 f260 ] u520,200 f420 ! f240 [260 k90,26 f130 k90,26 f130 k90,26 f220 j130,40 g220,10 f200 k90,28 f220 ] d200 f420 r420,150 f420 ! f200 [250 b50,26 f120 k90,26 f120 b50,26 f120 k90,26 f240 ] f880`},
+ {w:1,n:'Hollow Hill',t:`# f600 s420,-220 f460 ! f220 e240,620,70,330 f940 [270 u420,90 f200 k90,24 f200 ] [104 f520 ] f360 s360,-160 f420 ! f220 [280 j150,42 g230,20 f220 b60,28 f220 ] e230,560,60,260 f900 [104 f360 ] f360 u460,160 f420 ! f240 [270 h3,220,42 f180 j130,40 g230,20 i220 g230,30 f260 ] e230,560,60,320 f940 r420,150 f880`},
+ {w:1,n:'Ravine Run',t:`# f620 u700,300 f420 ! f220 [240 u420,100 f150 j90,26 g230,30 f200 u420,100 f150 g230,40 f240 b56,26 f220 ] f420 d260 f460 c230,64 f420 ! f240 [250 g240,50 f220 h3,240,46 f150 j120,38 g230,10 i220 g230,20 i220 g240,50 f260 ] f420 ! f220 e230,560,60,300 f960 u700,320 f420 ! f240 [235 b60,28 f180 u420,90 f160 b60,28 f180 j130,40 g230,20 f260 ] d240 f460 c240,64 f400 r420,150 f880`},
+ {w:1,n:'Timber Wall',t:`# f820 c260,66 f460 ! f240 [270 b56,26 f200 k90,26 f200 b56,26 f240 ] d340 f620 c300,70 f420 ! f220 [280 g230,50 f220 k90,28 f200 g230,50 f240 ] d300 f360 ! f240 [104 f420 ] f520 c280,68 f460 ! f200 e230,540,60,420 f960 [270 u420,90 f180 k90,28 f220 ] f420 c260,66 f300 ! f220 [280 j130,40 g230,20 f190 j80,26 g230,40 f240 ] f880`},
+ {w:1,n:'Widowmaker',t:`# f620 u620,260 f360 ! f220 [290 j120,40 g230,20 i210 j70,22 g220,10 i200 j70,22 g220,10 i200 g230,40 f220 b60,30 f220 j130,42 d42 t130 f260 ] d320 f320 ! f200 [250 k90,28 f130 k90,28 f130 b60,30 f240 ] f420 c260,68 f420 e230,560,70,360 f1200 l210 f460 ! f220 [330 j190,64 a130,178,36 g280,40 f280 h3,220,44 f160 j190,64 a130,178,36 g280,40 f260 ] f420 u560,220 f420 ! f200 [104 f300 ] [270 b64,32 f160 k90,28 f160 b64,32 f240 ] f880`},
+
+ {w:2,n:'Crate Stacks',t:`# f680 k120,24 f420 ! f200 [250 k120,28 f160 k120,30 f220 j130,40 g220,10 i240 g220,20 i240 g220,30 f260 ] [104 f420 ] f420 j200,70 g300,20 f420 ! f240 [270 k120,28 k120,30 f200 g230,40 i230 g230,40 i230 g230,40 f240 k120,30 f220 ] f380 x f420 ! f240 [102 f360 ] [260 k100,26 f140 k100,28 f140 k100,30 f240 j130,42 g230,20 f240 ] f420 r420,150 f880`},
+ {w:2,n:'Night Cranes',t:`# f700 j200,70 g280,20 i240 g230,20 i240 g240,60 f460 ! a430,92,44,0,84,2.4 f900 [104 f360 ] f300 ! a430,92,44,0,84,2 f860 [280 j130,40 g230,20 i220 b40,20 g230,20 i220 g230,40 f260 ] f360 e230,560,60,280 f960 ! a430,92,44,0,84,2.2 f820 x f420 ! f240 [330 j190,64 a130,178,34 g280,30 f280 k110,28 f220 ] a430,92,44,0,84,1.9 f900 r420,150 f880`},
+ {w:2,n:'Container Maze',t:`# f620 k110,28 f420 ! f200 e230,620,60,250 f720 [104 f300 ] f420 ! f200 e230,620,60,250 f1000 [260 k110,28 f160 k110,30 f220 ] f300 c230,64 f420 ! f200 e230,620,60,300 f1000 [270 j130,40 g230,20 i220 g230,30 i220 g230,40 f240 k110,30 f220 ] [102 f420 ] f360 c240,66 f420 ! f200 e230,560,60,320 f1000 x f360 [260 k110,30 f130 k110,30 f240 ] f880`},
+ {w:2,n:'Neon Drop',t:`# f720 l200 f640 ! f280 [310 g230,90 i230 g220,90 i230 g220,90 i230 g230,90 f260 ] f420 l220 f460 ! f220 [330 j190,64 a130,178,36 g280,30 f300 j130,42 d42 t140 f260 ] d300 f420 [250 k110,30 f180 k110,30 f220 ] [102 f420 ] f420 c240,66 f420 ! f240 [290 g230,60 i210 g230,60 i210 g230,60 f260 b60,30 f220 ] f380 x f420 e230,560,60,330 f1150 l200 f880`},
+ {w:2,n:'Slack Water',t:`# f620 u560,210 f360 ! f220 [290 j100,34 g230,10 i200 j70,22 g220,10 i190 j70,22 g220,10 i190 j70,22 g220,10 i190 g230,50 f260 ] f420 ! f220 [260 b60,30 f140 b60,30 g230,40 i230 b46,22 g220,30 f260 ] f360 x f360 ! a430,92,44,0,84,2.3 f860 e230,560,60,320 f1000 c240,66 f420 ! f220 [290 g230,50 i210 g220,30 i200 g220,30 i200 g230,50 f240 k100,28 f220 ] u520,190 f420 ! a430,92,44,0,84,2 f1000 r420,150 f880`},
+ {w:2,n:'Last Ferry',t:`# f680 j200,70 g300,20 f420 ! f220 [290 j100,34 g230,10 i190 j70,22 g220,10 i180 j70,22 g220,10 i180 j70,22 g230,30 f240 b60,30 f160 j130,42 d42 t140 f260 ] f380 e230,620,60,300 f1200 l210 f520 ! a430,92,44,0,84,1.8 f820 a430,92,44,0,84,2.2 f860 [102 f360 ] f340 c250,68 f420 ! f220 [290 k100,28 g230,70 i220 g220,70 i210 g220,70 i210 g230,70 f260 b64,32 f240 ] f360 x f360 [104 f480 ] f420 e230,560,60,300 f960 r420,150 f880`},
+
+ {w:3,n:'Hot Metal',t:`# f700 k110,28 f420 ! f200 [250 k110,30 f140 k110,32 f240 ] f420 l200 f520 ! a430,92,44,0,84,2.2 f880 [290 j130,40 g230,20 i220 g230,30 i220 g230,40 f260 k110,28 f220 ] [102 f420 ] f360 c240,66 f460 ! f240 d320 f460 x f420 ! f220 [330 j190,64 a130,178,34 g280,30 f280 j130,42 d42 t150 f280 ] f420 l220 f460 r440,160 t180 f880`},
+ {w:3,n:'The Chute',t:`# f700 ! f260 e230,700,60,620 f1100 c280,68 f420 ! f220 [280 g230,50 f220 b60,30 f200 k100,28 f240 ] f360 e230,640,60,560 f1060 [250 k100,30 f180 k100,30 f240 ] f460 c270,68 f460 ! a430,92,44,0,84,2.2 f880 e230,600,60,460 f1200 l220 f520 c270,68 f420 ! f220 [290 j120,40 g230,10 i200 g230,40 f240 ] f360 e230,600,60,420 f1000 r420,150 f880`},
+ {w:3,n:'Grinder Row',t:`# f700 j200,70 a140,190,44 g320,20 f460 ! a430,92,44,0,84,2.1 f720 a430,92,44,0,84,1.8 f720 a430,92,44,0,84,2.4 f900 ! f260 [330 j190,64 a130,178,36 g280,30 f260 j190,64 a130,178,36 g280,30 f280 j130,42 d42 t140 f260 ] f420 [102 f520 ] f460 ! a430,100,44,60,74,2.2 f860 c250,68 f420 ! f220 [290 g230,60 i220 g220,50 i210 g220,50 i210 g230,50 f240 k110,30 f220 ] f380 a430,92,44,0,84,1.7 f900 r440,160 t180 f880`},
+ {w:3,n:'Double Shift',t:`# f700 l210 f460 ! f200 [250 k110,30 f150 k110,30 f240 ] f440 l230 f520 ! f200 e230,640,60,420 f1060 c270,68 f420 ! f220 [280 b60,30 g230,40 f240 b60,30 f160 j130,42 d42 t140 f260 ] d360 f900 l210 f480 ! a430,92,44,0,84,1.9 f880 [290 j110,36 g230,10 i210 j70,22 g220,10 i200 g230,60 f260 ] [102 f520 ] f360 e230,600,60,420 f1250 l220 f520 r440,160 f880`},
+ {w:3,n:'Meltdown',t:`# f680 j200,70 g300,20 f420 ! f220 [330 j120,40 g230,10 i200 j70,22 g220,10 i190 j190,64 a130,178,34 g280,40 f280 ] f560 ! f200 e230,640,60,460 f1060 [250 k100,30 f140 k100,32 f240 ] f420 c280,68 f420 ! f220 [280 b66,32 f160 j130,42 d42 t150 f280 k100,28 f220 ] f380 l220 f520 ! a430,100,44,60,74,2.1 f800 a430,100,44,60,74,1.9 f860 [300 g230,80 i220 g220,80 i210 g220,80 i210 g230,80 f260 ] f380 x f400 c260,68 f460 e230,600,60,420 f1000 [102 f420 ] f380 r440,170 t190 f880`},
+ {w:3,n:'Iron Crown',t:`# f700 b60,28 f420 ! f200 [280 b66,32 f150 b66,32 g230,30 i220 b46,22 g230,30 f260 ] f420 l220 f500 ! f200 e230,680,60,560 f1100 [102 f420 ] f360 c280,68 f420 ! f220 [290 j100,34 g230,10 i190 j70,22 g220,10 i180 j70,22 g220,10 i180 g230,50 f240 ] f420 ! a430,92,44,0,84,1.8 f720 a430,92,44,0,84,2.1 f880 [250 k110,32 f130 k110,32 f130 k110,32 f240 ] f440 c260,68 f440 ! f200 e230,620,60,520 f1250 l210 f520 ! f220 [340 j190,64 a130,178,38 g290,40 f280 j190,64 a130,178,38 g290,40 f280 j130,42 d42 t160 f300 ] f420 r440,170 t190 f880`},
+ // ---- sprints: the short, fast tracks from the first versions
+ {w:0,sprint:1,n:'Dust Off',t:'f460 h3,320,34 f240 j150,40 g120,40 f360 s300,-80 f240 s300,120 f240 h2,360,48 f420'},
+ {w:0,sprint:1,n:'Lizard Leap',t:'f420 j150,48 g170,50 f360 h3,260,34 j160,54 g200,64 f380 s280,-90 f180 d60 f380 j150,50 g180,60 f440'},
+ {w:0,sprint:1,n:'First Loop',t:'f760 l92 f460 h3,280,38 f220 j160,52 g180,60 f560 l96 f460'},
+ {w:0,sprint:1,n:'Mirage',t:'f420 v620,120 f360 j170,86 g300,60 f620 u420,90 f300 v560,140 f280 h3,260,36 f440',flip:1},
+ {w:1,sprint:1,n:'Switchback',t:'f420 s300,-130 f220 d70 f360 s280,-100 f200 h4,230,34 s380,200 j170,60 g230,80 f460 h3,280,44 f420'},
+ {w:1,sprint:1,n:'Log Hop',t:'f420 j130,42 g130,20 i240 g130,30 i240 g130,40 f360 h3,260,40 j170,86 g300,40 f620 j150,50 g170,30 i300 g140,70 f460',flip:1},
+ {w:1,sprint:1,n:'Cold Pipe',t:'f420 u460,120 f260 u460,130 f300 s320,120 f220 l94 f420 v600,150 f260 j160,54 g210,80 f460'},
+ {w:2,sprint:1,n:'Pier Pressure',t:'f420 x f380 j150,48 g180,50 f360 x f400 i260 g120,40 i240 g120,40 f420 h3,250,38 f340 x f420 j150,52 g190,60 f440'},
+ {w:2,sprint:1,n:'Double Neon',t:'f760 l94 f520 l100 f420 v640,150 f300 j170,86 g300,80 f620 x f420 s340,130 f420',flip:1},
+ {w:2,sprint:1,n:'Undertow',t:'f420 s360,150 u460,130 f240 c150,42 g170,40 f480 v700,170 f320 d80 f360 h4,240,38 f440'},
+ {w:3,sprint:1,n:'Smelter',t:'f420 j170,86 g300,80 f620 x f400 s360,160 f120 l100 f420 j160,56 g220,70 i320 g150,60 f460 v620,160 f420',flip:1},
+ {w:3,sprint:1,n:'Overdrive',t:'f760 l100 f460 j170,86 g300,80 f620 x f400 u480,130 f240 v640,160 f360 l104 f420 c150,42 g190,60 f460 h4,250,42 f460',flip:1}
 ];
-// a computer rider's best time on the Normal bike, plus 5%; star times are measured from it
-const PAR=[10.4, 11.6, 8.1, 14.2, 12.9, 12.5, 11.8, 14.9, 11.1, 11.8, 14.2, 18.0];
+// a near-perfect computer run on the Classic bike, plus a quarter (sprints: plus 5%); star times are measured from it
+const PAR=[18.9, 16.9, 18.6, 20.1, 23.5, 21.1, 19.8, 20.4, 22.1, 23.2, 25.8, 24.1, 21.2, 21.4, 27.8, 24.0, 24.5, 29.2, 22.6, 33.9, 21.8, 36.1, 35.4, 39.4,
+ 10.4, 11.6, 8.1, 14.2, 12.9, 12.5, 11.8, 14.9, 11.1, 11.8, 14.2, 18.0];
 const stars=(i,t,flips)=>t<=PAR[i]*1.06&&(!LEVELS[i].flip||flips)?3:t<=PAR[i]*1.3?2:1;
 const SIZE=2.2; // the track language is written small; jumps grow with the square of speed, so everything is built this much larger
-function build(txt){
- let x=-400,y=0,cur=[[x,y]];const seg=[],lines=[],loops=[],spikes=[],veils=[];let thin=false;
+// Tracks that start with # are written at full size and can also use:
+// r len,height sharp ridge | k len,height block to climb | b radius,height boulder | t len bed of spikes | n len,height,thickness tunnel
+// o dx,height,len,thickness overhead slab | a dx,height,radius,sideways,updown,seconds saw blade (still or moving) | y dx,height,len hanging spikes
+// [ height ... ] rock roof over everything in between: jump too fast in here and the rider hits it
+// e hole,deck,rise,drop dead-end deck: brake and fall through the hole, the road goes on underneath | ! warning sign
+function build(txt){const raw=txt[0]=='#';if(raw)txt=txt.slice(1).trim();const solids=[],saws=[],signs=[];
+ let x=-400,y=0,cur=[[x,y]];const seg=[],lines=[],loops=[],spikes=[],veils=[];let thin=false,roof=null;
  const add=(x1,y1,x2,y2,k=0,o={})=>{const dx=x2-x1,dy=y2-y1,q=Math.hypot(dx,dy);if(q>.01)seg.push({x1,y1,x2,y2,nx:dy/q,ny:-dx/q,q,k,...o})};
  const to=(X,Y)=>{add(x,y,X,Y);x=X;y=Y;cur.push([x,y])};
  const cut=(X,Y,w=420)=>{add(x,y,x,y+w);lines.push({p:cur,thin});x=X;y=Y;cur=[[x,y]];thin=false};
  add(-400,-900,-400,0,0);seg[0].nx=1;seg[0].ny=0;to(0,0);
- const T=txt.split(' ');
+ const solid=(p,kind)=>{solids.push({p,kind,x0:Math.min(...p.map(q=>q[0])),x1:Math.max(...p.map(q=>q[0]))});p.forEach((q,i)=>add(...q,...p[(i+1)%p.length]))};
+ const box=(x0,y0,w,h,kind)=>solid([[x0,y0],[x0+w,y0],[x0+w,y0+h],[x0,y0+h]],kind);
+ const T=txt.split(/\s+/);
  T.forEach((tok,ti)=>{const k=tok[0],a=tok.slice(1).split(',').map(Number),X=x,Y=y;
-  {const z=SIZE;if('fishuj'.includes(k)&&k!='h')a[0]*=k=='f'?z*.85:z;if('sujd'.includes(k)&&a.length)a[a.length-1]*=z;if(k=='h'){a[1]*=z;a[2]*=z}if(k=='c')a[0]*=z;if(k=='g'||k=='v'){a[0]*=z;a[1]*=z}if(k=='l')a[0]*=1.6}
+  if(!raw){const z=SIZE;if('fishuj'.includes(k)&&k!='h')a[0]*=k=='f'?z*.85:z;if('sujd'.includes(k)&&a.length)a[a.length-1]*=z;if(k=='h'){a[1]*=z;a[2]*=z}if(k=='c')a[0]*=z;if(k=='g'||k=='v'){a[0]*=z;a[1]*=z}if(k=='l')a[0]*=1.6}
   if(k=='f'||k=='i'){if(k=='i')thin=true;to(x+a[0],y)}
   if(k=='s')for(let i=1;i<=70;i++){const u=i/70;to(X+a[0]*u,Y+a[1]*u*u*(3-2*u))}
   if(k=='h')for(let i=1;i<=a[0]*40;i++){const u=i/40;to(X+a[1]*u,Y-a[2]*(1-Math.cos(u*2*Math.PI))/2)}
@@ -155,6 +191,18 @@ function build(txt){
   if(k=='c')for(let i=1;i<=24;i++){const u=a[1]*Math.PI/180*i/24;to(X+a[0]*Math.sin(u),Y-a[0]*(1-Math.cos(u)))}
   if(k=='g'){const w=thin?24:420,n=(T[ti+1]||'')[0]=='i'?24:420;cut(x+a[0],y+a[1],w);add(x,y+n,x,y)}
   if(k=='d')to(x,y+a[0]);
+  if(k=='['){roof=[x,y-a[0]]}
+  if(k==']'&&roof){box(roof[0],roof[1]-1500,x-roof[0],1500,'roof');roof=null}
+  if(k=='!'){let i=cur.length-1;const X=Math.max(cur[0][0]+20,x-430);while(i>0&&cur[i-1][0]>X)i--;const A=cur[Math.max(0,i-1)],B=cur[i],u=B[0]>A[0]?(X-A[0])/(B[0]-A[0]):0;signs.push([X,A[1]+(B[1]-A[1])*Math.max(0,Math.min(1,u))])}
+  if(k=='r'){to(x+a[0]*.5,y-a[1]);to(x+a[0]*.5,Y)}
+  if(k=='k'){const w=a[0],q=Math.min(10,a[1]*.4);solid([[x+q,y-a[1]],[x+w-q,y-a[1]],[x+w,y-a[1]+q],[x+w,y+8],[x,y+8],[x,y-a[1]+q]],'block');to(x+w,y)}
+  if(k=='b'){const r=a[0],h=a[1],n=Math.max(18,Math.round(r/3)),w=Math.sqrt(r*r-(r-h)**2),cx=x+w,cy=y+r-h,p=[];for(let i=0;i<n;i++){const u=i/n*2*Math.PI;p.push([cx+Math.sin(u)*r,cy-Math.cos(u)*r])}solid(p,'ball');Object.assign(solids.at(-1),{cx,cy,r});to(x+2*w,y)}
+  if(k=='t'){spikes.push({x,y,w:a[0]});to(x+a[0],y)}
+  if(k=='n'){box(x,y-a[1]-(a[2]||46),a[0],a[2]||46,'slab');to(x+a[0],y)}
+  if(k=='o')box(x+a[0],y-a[1]-(a[3]||46),a[2],a[3]||46,'slab');
+  if(k=='y')spikes.push({x:x+a[0],y:y-a[1],w:a[2],down:1});
+  if(k=='a')saws.push({x:x+a[0],y:y-a[1],r:a[2],ax:a[3]||0,ay:a[4]||0,T:a[5]||2});
+  if(k=='e'){const[hole,deck,rise,drop]=a;solid([[x+hole,y],[x+hole+deck,y-rise],[x+hole+deck,y-rise-1500],[x+hole+deck+60,y-rise-1500],[x+hole+deck+60,y+34],[x+hole,y+34]],'slab');add(x,y,x,y+drop);y+=drop;cur.push([x,y])}
   if(k=='x'){for(let i=1;i<=12;i++)to(X+130*i/12,Y-30*(i/12)**2);to(x,Y+44);spikes.push({x:x+12,y,w:154});to(x+178,y);to(x,Y);to(x+60,Y)}
   if(k=='l'){const R=a[0],cx=x+R*.2,cy=y-R,id=loops.length;loops.push({x:cx,y:cy,R});
    for(let i=0;i<96;i++){const p=i/96*2*Math.PI,q=(i+1)/96*2*Math.PI,f=t=>[cx+R*Math.sin(t),cy+R*Math.cos(t)];add(...f(p),...f(q),0,{loop:id,half:(i+.5)/96<.25?1:(i+.5)/96>.75?2:3})}
@@ -166,7 +214,7 @@ function build(txt){
  for(const s of seg){const n=starts.get(s.k+':'+s.x2.toFixed(2)+','+s.y2.toFixed(2));const out=n?(n.x2-n.x1)*s.nx+(n.y2-n.y1)*s.ny<-1e-3*n.q:s.loop==null;s.p2=out;if(n&&!out)n.p1=false}
  const finish=x-420;to(x+1500,y);lines.push({p:cur,thin:false});add(x,y,x,y-900);
  const grid=new Map();for(const s of seg)for(let c=Math.floor((Math.min(s.x1,s.x2)-30)/120);c<=Math.floor((Math.max(s.x1,s.x2)+30)/120);c++){if(!grid.has(c))grid.set(c,[]);grid.get(c).push(s)}
- return{seg,grid,lines,loops,spikes,veils,finish,finishY:y,maxY:Math.max(...seg.map(s=>Math.max(s.y1,s.y2)).filter((v,i)=>seg[i].ny<-.3)),minY:Math.min(...lines.flatMap(l=>l.p.map(p=>p[1])))};
+ return{raw,solids,saws,signs,seg,grid,lines,loops,spikes,veils,finish,finishY:y,maxY:Math.max(...seg.map(s=>Math.max(s.y1,s.y2)).filter((v,i)=>seg[i].ny<-.3)),minY:Math.min(...lines.flatMap(l=>l.p.map(p=>p[1])))};
 }
 function newRide(L,b){const c=config(b);
  return{L,b,c,x:0,y:-WR-HC+REST,vx:0,vy:0,a:0,w:0,t:0,ph:L.loops.map(()=>0),wh:[{s:0,on:0,nx:0,ny:-1},{s:0,on:0,nx:0,ny:-1}],plant:true,aim:0,av:0,spin:0,flips:0,air:0,lean:0,dead:null,done:false,hits:[]}}
@@ -194,6 +242,7 @@ const LOOP={near:.45,safe:.36,free:.62,lift:.24,pull:14,max:9,grip:700}; // seco
 const under=(r,l)=>{const i=r.L.loops.indexOf(l),dx=r.x-l.x;return r.y>l.y&&(r.ph[i]?dx>0:dx<0)};
 function loopNear(r){for(const l of r.L.loops){const dx=r.x-l.x,dy=r.y-l.y,d=Math.hypot(dx,dy);if(d<l.R)return under(r,l)?{l,in:1,slope:0}:d>l.R-75?{l,in:1,slope:Math.atan2(-dx,dy)}:null;
  const way=-dx*Math.sign(r.vx);if(way>-10&&way<60+Math.abs(r.vx)*LOOP.near&&Math.abs(r.y-(l.y+l.R))<90)return{l,slope:0}}return null}
+const sawAt=(w,t)=>{const u=t/w.T*2*Math.PI;return[w.x+Math.sin(u)*w.ax,w.y-Math.sin(u)*w.ay]};
 const HEAD=[3,-36,5]; // the rider's head: position from the centre of mass, and radius
 // The finish is two endless lines from the foot of the flagpole: one straight up through the pole, one straight out to the right.
 // The run ends the moment the rider's head crosses either of them, from any side.
@@ -266,7 +315,10 @@ function step1(r,inp){if(r.dead||r.done)return;if(r.safe>0)r.safe-=H;
    F=Math.max(-cap,Math.min(cap,F));work+=F;push(r,cx,cy,tx*F*H,ty*F*H,.32);pull+=(cx*ty-cy*tx)*F/c.inertia*.32;
    if(q.d>D){D=q.d;W.nx=q.nx;W.ny=q.ny}W.on=1;W.s=vt/WR}
   on+=W.on;if(!W.on&&!i&&inp.gas)W.s+=(Math.max(W.s,55*Math.sqrt(c.power))-W.s)*H*6;W.r=(W.r||0)+W.s*H;
-  const[wx,wy]=[r.x+rx,r.y+ry];for(const p of L.spikes)if(wx>p.x-8&&wx<p.x+p.w+8&&wy>p.y-34&&wy<p.y+10){if(c.tough||r.safe>0){r.vx*=1-1.5*H;if(!p.z){p.z=1;r.vy-=90}}else return void(r.dead='spikes')}}
+  const[wx,wy]=[r.x+rx,r.y+ry];for(const p of L.spikes)if(wx>p.x-8&&wx<p.x+p.w+8&&wy>p.y-(p.down?10:34)&&wy<p.y+(p.down?42:10)){if(c.tough||r.safe>0){r.vx*=1-1.5*H;if(!p.z){p.z=1;r.vy-=90}}else return void(r.dead='spikes')}}
+ // saw blades and hanging spikes also catch the rider's head
+ for(const w of L.saws)if(Math.abs(r.x-w.x)<w.r+Math.abs(w.ax)+90){const[X,Y]=sawAt(w,r.t);for(let i=0;i<3;i++){if(i==2&&c.ghost)break;const[px,py]=i<2?place(r,i?c.hw:-c.hw,HC):place(r,HEAD[0],HEAD[1]),dx=r.x+px-X,dy=r.y+py-Y,q=Math.hypot(dx,dy);if(q<w.r+(i<2?WR:HEAD[2])-3){if(c.tough||r.safe>0){if(!(w.hit>r.t-.4&&w.hit<=r.t)){w.hit=r.t;r.vx=r.vx*.5+dx/q*160;r.vy=r.vy*.5+dy/q*160}}else return void(r.dead='saw')}}}
+ if(!c.ghost&&!(r.safe>0)&&!c.tough){const[px,py]=place(r,HEAD[0],HEAD[1]);for(const p of L.spikes)if(p.down&&r.x+px>p.x-2&&r.x+px<p.x+p.w+2&&r.y+py>p.y-8&&r.y+py<p.y+30)return void(r.dead='spikes')}
  // Only the wheels and the rider's head can touch anything. The frame and the rider's body pass straight through track and obstacles.
  // A ghost rider's head passes through as well, so a ghost bike can ride along upside down on its two wheels.
  if(!c.ghost&&!(r.safe>0)){const[hx,hy,rad]=HEAD,[rx,ry]=place(r,hx,hy);for(const q of touch(r,r.x+rx,r.y+ry,rad)){
@@ -294,4 +346,4 @@ function step1(r,inp){if(r.dead||r.done)return;if(r.safe>0)r.safe-=H;
  if(r.y>L.maxY+700)r.dead='fall';
  finish(r);
 }
-if(typeof module!='undefined')module.exports={TOP,TURN,BIKES,LEVELS,ABILITY,build,newRide,step,config,H,G,WR,HC,touch};
+if(typeof module!='undefined')module.exports={TOP,TURN,BIKES,LEVELS,ABILITY,build,newRide,step,config,H,G,WR,HC,touch,sawAt};

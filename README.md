@@ -1,6 +1,6 @@
 # Race Bike Pro
 
-A landscape motorcycle stunt racer for phones: 86 illustrated bikes that inherit abilities, 12 tracks in four worlds, and motion control. It installs as an app (PWA) and works offline after the first visit.
+A landscape motorcycle stunt racer for phones: 86 illustrated bikes that inherit abilities, 36 tracks in four worlds, and motion control. It installs as an app (PWA) and works offline after the first visit.
 
 ## Controls
 
