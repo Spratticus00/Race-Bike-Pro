@@ -1,10 +1,10 @@
 // ===== SIMULATION: no drawing in here. Units: 1 px. y points down. =====
 // Every bike is one rigid body with two wheels fixed solidly to it: no suspension. All motion comes from forces.
-const G=695, H=1/420, WR=15, HC=13; // gravity, time step, wheel radius, centre of mass above the axles
+const G=660, H=1/420, WR=15, HC=13; // gravity, time step, wheel radius, centre of mass above the axles
 const GIVE=2.5, REST=.6; // the tyre's own tiny give, too small to see: it lets the solver measure how hard each wheel presses
-// Measured from the reference clip, with the 64 px wheelbase as the ruler: gravity 684, and an engine of constant power that
-// takes a standard bike to about 500 in half a second and 1040 in a second and a half.
-const TOP=1650, POWER=430000, PUSH=1550; // top speed, engine power and strongest push of a standard bike. Every other bike is worked out from these
+// Measured from 60 fps recordings of the original, with the 64 px wheelbase as the ruler: gravity 630 to 660, and an engine that pushes
+// about 650 at a speed of 370, 490 at 600 and 365 at 1200. Up a 45 degree ramp gravity takes 467 of that, so a fast bike loses speed on the way up.
+const TOP=1650, POWER=155000, BASE=240, PUSH=1550; // top speed, engine power and strongest push of a standard bike. Every other bike is worked out from these
 
 // ---- Abilities: independent and stackable. A bike is a look plus a list of these. ----
 const NORMAL={power:1,force:1,brake:1,mass:1,hw:32,inertia:900,spin:1,damp:1,grip:3.2,grav:1,helmet:false,tough:false,ghost:false,reverse:false,awd:false,extra:false};
@@ -25,6 +25,8 @@ const ABILITY={
 const A=(...a)=>a;
 // name, body it is drawn from, abilities, speed (100 = standard), group, line for the garage. The order here is the order in the garage.
 const G1='Shop',T1='1-star tournament',T2='2-star tournament',T3='3-star tournament',T4='4-star tournament',T5='5-star tournament',WT='World Tour',MORE='More bikes';
+const BRAKE=2200; // strongest braking per wheel
+const HOP={from:200,e:.24,max:210}; // landings softer than this do not bounce; share of the speed given back; fastest bounce
 const BIKES=[
  ['Classic','normal',A(),100,G1,'The baseline every other bike is measured against.'],
  ['Girl','girl',A(),100,G1,'Standard handling with swooping pink bodywork.'],
@@ -161,7 +163,7 @@ const LEVELS=[
  {w:3,n:'Iron Crown',t:`f560 Q230 f200 Q230 f200 G200,160,0 f200 G200,160,0 f220 G220,120,72,460 u460,50 G400,0,60,420 f280 O180,110,120 f320 V430,74 f180 Q260 f200 ( G200,0,0 f310 u230,130 ) G-480,560,90,500 f420 O215,130,0 G90,170,62,480 f240 R22 G270,20,0 f160 R20 G250,40,24 f300 Q260 f210 d280,84 f420 u600,84 f300 R38 G680,-20,30 f440 X f1500`},
 ];
 // Star times start from a near-perfect computer run on the Classic bike: three stars within about 1.4 times that, two within 1.7.
-const PAR=[7.9, 7.0, 8.7, 9.0, 6.5, 7.8, 8.3, 11.0, 9.5, 11.7, 8.8, 13.1, 11.9, 9.9, 8.8, 16.9, 7.8, 8.7, 12.8, 11.1, 9.2, 17.3, 13.3, 21.8, 10.8, 15.8, 9.4, 15.7, 9.9, 14.0, 18.7, 31.9];
+const PAR=[9.2, 7.5, 9.2, 9.6, 7.9, 10.6, 8.7, 7.3, 11.7, 12.8, 10.4, 14.7, 11.4, 9.8, 11.0, 16.8, 7.4, 9.5, 13.3, 10.2, 9.6, 20.2, 9.0, 16.8, 11.5, 16.1, 9.4, 17.6, 13.7, 12.0, 21.5, 23.4];
 const stars=(i,t,flips)=>t<=PAR[i]*1.06&&(!LEVELS[i].flip||flips)?3:t<=PAR[i]*1.3?2:1;
 const SIZE=2.2; // the track language is written small; jumps grow with the square of speed, so everything is built this much larger
 // Loops are rings with an open foot, hung over the peak of a ramp. Measured from the original game: the peak lies 1.41 radii under the
@@ -275,8 +277,8 @@ function step(r,inp){const c=r.c;step1(r,inp);
  if(r.wh[0].on&&r.wh[1].on&&!r.dead&&!r.over&&Math.abs(Math.atan2(Math.sin(r.a),Math.cos(r.a)))<.7&&!(r.t-(r.mark?r.mark[3]:-1)<.25)){r.spot=r.mark;r.mark=[r.x,r.y,r.a,r.t]}
  if(r.dead&&c.extra&&!r.used){const p=r.spot||r.mark||[0,-WR-HC+REST,0];r.used=true;r.saved=1;r.dead=null;r.x=p[0];r.y=p[1]-3;r.a=p[2];r.w=r.av=0;r.aim=r.a;r.vx=350;r.vy=0;r.safe=.9;r.head=null;r.pace=r.keep=r.spot=null;r.plant=true;r.over=false;r.spin=r.air=0}}
 function step1(r,inp){if(r.dead||r.done)return;if(r.safe>0)r.safe-=H;
- // the brake builds up over about a third of a second
- r.br=inp.brake?Math.min(inp.brake,(r.br||0)+H*2.5):0;const c=r.c,L=r.L;r.t+=H;r.hits.length=0;
+ // the brake builds up over about a twelfth of a second
+ r.br=inp.brake?Math.min(inp.brake,(r.br||0)+H*12):0;const c=r.c,L=r.L;r.t+=H;r.hits.length=0;
  L.loops.forEach((l,i)=>{const dx=r.x-l.x,d=Math.hypot(dx,r.y-l.y);if(r.y<l.y&&d<l.R)r.ph[i]=dx<0?1:0;else if(d>l.R*2.2)r.ph[i]=0});
  r.vy+=G*c.grav*H;
  // rider's weight moves over about a tenth of a second
@@ -286,16 +288,17 @@ function step1(r,inp){if(r.dead||r.done)return;if(r.safe>0)r.safe-=H;
  // would catch the wheel and throw the bike about in a wheelie.
  const solo=inp.tilt&&!r.wh[1].on;
  for(let i=0;i<2;i++){const tw=solo&&!i?0:1,W=r.wh[i],[rx,ry]=place(r,i?c.hw:-c.hw,HC),cs=touch(r,r.x+rx,r.y+ry,WR),was=W.on;W.on=0;
-  // a wheel that has just touched stays down instead of chattering; real take-offs are far quicker than this
-  if(was&&!cs.length&&!ring&&(!i||!(inp.tilt?inp.ang<-.05:inp.lean<-.1))){const q=touch(r,r.x+rx,r.y+ry,WR+2.5)[0];if(q){const v=(r.vx-r.w*ry)*q.nx+(r.vy+r.w*rx)*q.ny;if(v>0&&v<90){const rn=(rx*q.ny-ry*q.nx)*tw,j=-.9*v/(1+rn*rn/c.inertia);push(r,rx,ry,q.nx*j,q.ny*j,tw)}}}let D=0;
+  let D=0;
   for(const q of cs){const vx=r.vx-r.w*ry,vy=r.vy+r.w*rx,vn=vx*q.nx+vy*q.ny,gN=c.grav;
-   if(vn<-300)r.hits.push(-vn);if(q.nx*Math.sign(vx0)<-.8)stop=true;
+   if(vn<-300)r.hits.push(-vn);
+   // the bike is rigid, so a hard landing springs back a little: about a sixth of the speed it hit with, as in the original
+   if(!was&&!ring&&vn<-HOP.from){bump(r,rx,ry,q,Math.min(HOP.max/-vn,HOP.e*Math.min(1,(-vn-HOP.from)/220)),0,tw);W.on=1;continue}if(q.nx*Math.sign(vx0)<-.8)stop=true;
    let N=Math.max(0,K*q.d*gN-30*vn); // fully damped: a landing is solid and never bounces
    if(q.d>GIVE){bump(r,rx,ry,q,0,0,tw);r.x+=q.nx*(q.d-GIVE)*.5;r.y+=q.ny*(q.d-GIVE)*.5}
    N=Math.min(N,9000);push(r,rx,ry,q.nx*N*H,q.ny*N*H,tw);
-   const tx=-q.ny,ty=q.nx,vt=vx*tx+vy*ty,cap=1.5*c.grip*Math.max(N,0),cx=rx-q.nx*WR,cy=ry-q.ny*WR;let F=-.03*vt; // tyres roll freely, so touching down costs no speed
-   if((!i||c.awd)&&inp.gas){const top=TOP*c.power**.27;F+=Math.min(PUSH*c.force,c.power*POWER/Math.max(60,vt))*Math.max(0,1-(Math.max(0,vt)/top)**8)*inp.gas*(c.awd&&r.down==2?.5:1)};
-   if(r.br){if(c.reverse){if(!i||c.awd)F-=(c.awd&&r.down==2?.5:1)*Math.min(800,c.power*200000/Math.max(60,-vt))*r.br}else F-=Math.sign(vt)*Math.min(690*c.brake*r.br,Math.abs(vt)/H*.5)}
+   const tx=-q.ny,ty=q.nx,vt=vx*tx+vy*ty,cap=(r.br?5:1.5)*c.grip*Math.max(N,0),cx=rx-q.nx*WR,cy=ry-q.ny*WR;let F=-.03*vt; // tyres roll freely, so touching down costs no speed
+   if((!i||c.awd)&&inp.gas){const top=TOP*c.power**.27;F+=Math.min(PUSH*c.force,c.power*(BASE+POWER/Math.max(60,vt)))*Math.max(0,1-(Math.max(0,vt)/top)**8)*inp.gas*(c.awd&&r.down==2?.5:1)};
+   if(r.br){if(c.reverse){if(!i||c.awd)F-=(c.awd&&r.down==2?.5:1)*Math.min(800,c.power*200000/Math.max(60,-vt))*r.br}else F-=Math.sign(vt)*Math.min(BRAKE*c.brake*r.br,Math.abs(vt)/H*.5)}
    F=Math.max(-cap,Math.min(cap,F));work+=F;push(r,cx,cy,tx*F*H,ty*F*H,.32*tw);pull+=(cx*ty-cy*tx)*F/c.inertia*.32*tw;
    if(q.d>D){D=q.d;W.nx=q.nx;W.ny=q.ny}W.on=1;W.s=vt/WR}
   on+=W.on;if(!W.on&&!i&&inp.gas)W.s+=(Math.max(W.s,55*Math.sqrt(c.power))-W.s)*H*6;W.r=(W.r||0)+W.s*H;
@@ -316,7 +319,9 @@ function step1(r,inp){if(r.dead||r.done)return;if(r.safe>0)r.safe-=H;
   r.w+=tq/c.inertia*H;r.w*=1-H*(on==2?.8:4.6)*c.damp}
  // In a loop the bike also has to be turned head over heels. Left alone, that steals speed on the way in and hands it back in a
  // lump on the way out. Here speed in a loop changes only through the engine, the brakes and the climb, so it leaves as it entered.
- if(ring&&on&&!scrape){const v=Math.hypot(r.vx,r.vy);if(r.keep==null)r.keep=r.wasOn||v>v0*.75?v0:v;r.keep=Math.max(0,r.keep+(work+G*c.grav*r.vy/Math.max(v,1))*H);if(v>30){r.vx*=r.keep/v;r.vy*=r.keep/v}}else r.keep=null;
+ const loop=ring&&ring.open!=null,v1=Math.hypot(r.vx,r.vy);
+ if(loop&&on&&!scrape&&v1>80){const dir=r.wh[0].s+r.wh[1].s<0?-1:1; // engine power only adds speed when the bike rolls forward; rolling backward it slows the bike
+  if(r.keep==null)r.keep=r.wasOn||v1>v0*.75?v0:v1;r.keep=Math.max(0,r.keep+(work*dir+G*c.grav*r.vy/v1)*H);r.vx*=r.keep/v1;r.vy*=r.keep/v1}else r.keep=null;
  // Landing never costs pace: the bike carries on along the track at least as fast as it was travelling forward in the air.
  // Hitting a wall, braking or landing on the frame still slows it.
  if(on&&!ring&&(r.pace||!r.wasOn&&r.air>.05)){let nx=0,ny=0;for(const q of r.wh)if(q.on){nx+=q.nx;ny+=q.ny}const m=Math.hypot(nx,ny)||1,tx=-ny/m,ty=nx/m,vt=r.vx*tx+r.vy*ty,p=r.pace||(r.pace={v:Math.min(v0,Math.max(Math.abs(vx0),Math.abs(vt))),s:Math.sign(vx0)||1,t:.3});

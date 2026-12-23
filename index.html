@@ -12,11 +12,11 @@
 @font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-700.woff2) format("woff2")}
 :root{color-scheme:light;--ink:#17131f;--wall:#17787a;--hot:#f0452f;--sun:#ffc629;--paper:#fff6e2}
 *{box-sizing:border-box;min-width:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-html,body{position:fixed;inset:0;width:100%;height:100%;margin:0;overflow:hidden;background:#12605f;color:var(--ink);font:600 16px/1.3 "Barlow Condensed","Arial Narrow",sans-serif;touch-action:none}
+html{overflow:hidden;height:100%;background:#17131f}body{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;overflow:hidden;background:#17131f;color:var(--ink);font:600 16px/1.3 "Barlow Condensed","Arial Narrow",sans-serif;touch-action:none}
 button{font:700 18px "Barlow Condensed","Arial Narrow",sans-serif;color:var(--ink);border:3px solid var(--ink);border-radius:12px;background:var(--paper);min-height:44px;padding:0 14px;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
 button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 h1,h2{font-family:"Passion One",Impact,sans-serif;font-weight:700;line-height:.9;margin:0}[hidden]{display:none!important}
-#stage{position:fixed;left:0;top:0;width:100vw;height:100vh;overflow:hidden;transform-origin:0 0;--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
+#stage{position:absolute;left:0;top:0;width:100vw;height:100vh;overflow:hidden;transform-origin:0 0;--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
 #stage.up{--l:env(safe-area-inset-top,0px);--r:env(safe-area-inset-bottom,0px);--t:env(safe-area-inset-right,0px);--b:env(safe-area-inset-left,0px)}
 #stage.up.other{--l:env(safe-area-inset-bottom,0px);--r:env(safe-area-inset-top,0px);--t:env(safe-area-inset-left,0px);--b:env(safe-area-inset-right,0px)}#vh{position:fixed;width:0;height:100vh;visibility:hidden}
 canvas#c{position:absolute;inset:0;width:100%;height:100%}
@@ -79,7 +79,7 @@ canvas#c{position:absolute;inset:0;width:100%;height:100%}
 #ctl h2{font-size:30px}#ctl p{margin:4px 0 8px;font-size:16px;line-height:1.2}#rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 20px}#rows div{display:flex;align-items:center;gap:7px}#rows span{flex:1}#rows output{width:46px;text-align:center;font-weight:700}#rows button{width:44px;padding:0}
 #ctl nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#ctl nav button{flex:1 1 auto}#ver{font-size:15px;align-self:center}
 </style>
-<section id="ctl" hidden><div><h2>Controls</h2><p id="tn"></p><p id="ios" hidden>For full screen on an iPhone, tap Share, then Add to Home Screen, and open the game from its icon. Safari can’t hide its bars for a web page.</p><p>If the phone’s own screen stays upright, turn off Portrait Orientation Lock in Control Center.</p><div id="rows"></div><nav><button id="tilt">Motion: off</button><button id="level">Set level</button><button id="reset">Reset</button><button id="snd">Sound: on</button><button id="done" class="hot">Done</button><span id="ver"></span></nav></div></section>
+<section id="ctl" hidden><div><h2>Controls</h2><p id="tn"></p><p id="ios" hidden>For full screen on an iPhone, tap Share, then Add to Home Screen, and open the game from its icon. Safari can’t hide its bars for a web page.</p><p>If the picture turns while you steer, switch <b>on</b> Portrait Orientation Lock in Control Center. The game stays sideways either way.</p><div id="rows"></div><nav><button id="tilt">Motion: off</button><button id="level">Set level</button><button id="reset">Reset</button><button id="snd">Sound: on</button><button id="done" class="hot">Done</button><span id="ver"></span></nav></div></section>
 </div>
 <script src="sim.js"></script><script src="art.js"></script><script src="game.js"></script>
 </body></html>

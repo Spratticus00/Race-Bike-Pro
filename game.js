@@ -1,7 +1,7 @@
 // ===== SCREENS, CONTROLS AND SCENERY =====
 (()=>{
 const $=i=>document.getElementById(i),cv=$('c'),x=cv.getContext('2d'),lim=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=i=>{const s=Math.sin(i*127.1+3)*43758.5;return s-Math.floor(s)};
-let save={bike:0,best:{},star:{},ghost:{},mute:false,tilt:true,zero:0,tune:{}};const TUNE={tilt:1,grav:1,chase:1,flip:1};
+let save={side:0,bike:0,best:{},star:{},ghost:{},mute:false,tilt:true,zero:0,tune:{}};const TUNE={tilt:1,grav:1,chase:1,flip:1};
 try{save={...save,...JSON.parse(localStorage.getItem('race-bike-pro')||'{}')}}catch(e){}save.tune={...TUNE,...save.tune};
 // first run of 1.1: bring over the player's own tilt settings from Moto Race, which lives at the same web address
 // 1.9 put the garage in a new order, so the chosen bike and the ghosts are kept by name
@@ -20,26 +20,34 @@ if(!save.v112){save.v112=1;save.best={};save.star={};save.ghost={}}
 if(!save.v113){save.v113=1;for(const k of['best','star','ghost'])LEVELS.forEach((l,i)=>{if(/\bO\d/.test(l.t))delete save[k][i]})}
 // 1.14 has new tracks and no self-steering, so every result starts again
 if(!save.v114){save.v114=1;save.best={};save.star={};save.ghost={}}
+// 1.15 has new engine, gravity, bounce and brakes, so times start again
+if(!save.v115){save.v115=1;save.best={};save.star={};save.ghost={}}
 if(!save.v11){save.v11=1;save.tune.flip=1;try{const m=JSON.parse(localStorage.getItem('newt2')||'{}'),t=m.tune;if(t){if(t.tilt)save.tune.tilt=t.tilt;if(t.chase)save.tune.chase=t.chase;if(t.flip)save.tune.flip=Math.max(.6,Math.min(1,t.flip*35/25))}if(m.zero)save.zero=m.zero}catch(e){}}
 const store=()=>{try{localStorage.setItem('race-bike-pro',JSON.stringify(save))}catch(e){}};
 let W=1,Hh=1,dpr=1,sc=1,mode='home',li=0,wi=0,Lv=build(LEVELS[0].t),ride=newRide(Lv,BIKES[save.bike]),going=false,acc=0,last=0,rec=[],parts=[],fling=null,msgT=0,deadT=0,wob=0;
-let live=false,sgn=1,seen=0,roll=0,raw=0,asked=null,perms=null,rate=0,prevT=0,vis=0;const P0={x:0,y:0,a:0},R0={x:0,y:0,a:0};
+let flip=0,live=false,sgn=1,seen=0,roll=0,raw=0,asked=null,perms=null,rate=0,prevT=0,vis=0;const P0={x:0,y:0,a:0},R0={x:0,y:0,a:0};
 let side=.235;const cam={x:0,y:0,z:1},inp={gas:0,brake:0,lean:0,tilt:0,ang:0},held={};
 
 // Raise this with every release, together with version.json and the cache name in sw.js.
-const VERSION='1.14';
+const VERSION='1.15';
 const fresh=()=>{const r=newRide(Lv,BIKES[save.bike]);r.c.grav*=save.tune.grav;return r};
 // ---- the stage is always landscape; an upright phone gets the game drawn sideways ----
 // Landscape only. When the phone has turned its screen, the game is drawn straight. Only if the phone keeps its screen upright
 // (rotation locked) is the game laid along the long side. The screen's own orientation decides, never a page height, which phones report late.
+// An iPhone turns web pages upright as the phone is tilted, and nothing in a page can stop it. So whenever the page is upright the game is
+// laid along the phone's long side, on the same side it was last held, and it stays put relative to the phone.
+const APPLE=/iPhone|iPad|iPod/.test(navigator.userAgent)||/Mac/.test(navigator.platform||'')&&navigator.maxTouchPoints>1;
+const turned=()=>{const a=typeof orientation=='number'?orientation:screen.orientation?screen.orientation.angle:0;return a==-90||a==270?1:a==90?0:null}; // 0: the phone's top points left, 1: right
 let was='',seenSize='';const portrait=()=>matchMedia('(orientation:portrait)').matches;
+const w0=(h,w,app,hi)=>app?Math.max(h,hi):h; // the page is made as tall as the whole screen, or the phone leaves a strip of it unpainted
 function fit(){const app=matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches||navigator.standalone,pt=portrait(),up=pt&&matchMedia('(pointer:coarse)').matches,s=$('stage'),lo=Math.min(screen.width,screen.height),hi=Math.max(screen.width,screen.height);
  let w=innerWidth,h=innerHeight;if(pt!=h>w&&up){const q=w;w=h;h=q} // sizes still from before the turn
  if(app){h=Math.max(h,Math.min($('vh').offsetHeight,h+110));if(navigator.standalone){const W2=pt?lo:hi,H2=pt?hi:lo;if(Math.abs(W2-w)<=110)w=Math.max(w,W2);if(Math.abs(H2-h)<=110)h=Math.max(h,H2)}} // installed iPhone apps under-report their size at first
- if(up){if(was!='up')s.classList.toggle('other',was=='wide'&&live&&sgn<0);s.classList.add('up');
+ if(!up&&!pt){const k=turned();if(k!=null&&k!=save.side){save.side=k;store()}}
+ if(up){s.classList.toggle('other',!!save.side);s.classList.add('up');
   s.style.cssText=`width:${h}px;height:${w}px;transform:${s.classList.contains('other')?`translateY(${h}px) rotate(-90deg)`:`translateX(${w}px) rotate(90deg)`}`}
  else{s.className='';if(h>w){const q=Math.round(w*.52);s.style.cssText=`width:${w}px;height:${q}px;top:${(h-q)/2|0}px`}else s.style.cssText=`width:${w}px;height:${h}px`}
- was=up?'up':'wide';if(s.clientWidth==W&&s.clientHeight==Hh)return;
+ document.documentElement.style.height=document.body.style.height=(up?w0(h,w,app,hi):h)+'px';was=up?'up':'wide';if(s.clientWidth==W&&s.clientHeight==Hh)return;
  W=s.clientWidth;Hh=s.clientHeight;dpr=Math.min(devicePixelRatio||1,2);cv.width=W*dpr;cv.height=Hh*dpr;sc=lim(Math.min(W/1278,Hh/590),.42,1.5)*1.04;bg.clear()}
 const bg=new Map();addEventListener('resize',fit);addEventListener('orientationchange',()=>[60,300,800].forEach(t=>setTimeout(fit,t)));addEventListener('pageshow',fit);
 
@@ -126,7 +134,7 @@ let fc=0;function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
   {const u=mode=='ride'?acc/H:1;R0.x=P0.x+(ride.x-P0.x)*u;R0.y=P0.y+(ride.y-P0.y)*u;R0.a=P0.a+(ride.a-P0.a)*u}
   if(mode!='pause'&&mode!='end')paintRide(now,dt);else if(mode=='end')paintRide(now,dt*.6);
   $('time').textContent=ride.t.toFixed(2);if(fc%6==0)$('prog').firstChild.style.width=lim(ride.x/Lv.finish*100,0,100)+'%';if(msgT>0&&(msgT-=dt)<=0)$('msg').textContent=''}
- if(fc%20==0){const k=innerWidth+'x'+innerHeight+portrait();if(k!=seenSize){seenSize=k;fit()}} // catches a turn even if the phone never announces it
+ if(fc%20==0){const k=innerWidth+'x'+innerHeight+portrait()+turned();if(k!=seenSize){seenSize=k;fit()}} // catches a turn even if the phone never announces it
  fc++;requestAnimationFrame(frame)}
 const puff=(X,Y,n,c)=>{for(let i=0;i<n;i++)parts.push({x:X,y:Y,vx:(Math.random()-.5)*220,vy:-Math.random()*150,g:300,r:2+Math.random()*4,t:.5,c})};
 const say=(t,s=1.3)=>{$('msg').textContent=t;msgT=t?s:0};
@@ -186,6 +194,8 @@ Promise.resolve(window.claude&&claude.use?claude.use('permissions'):null).then(p
 addEventListener('devicemotion',e=>{const a=e.accelerationIncludingGravity;if(!save.tilt||!a||a.x==null)return;
  if(!live){live=true;$('hud').classList.add('tilt');ctl()}
  const run=mode=='ride'&&going,now=performance.now();if(!run&&Math.abs(a.x)>1.5)sgn=Math.sign(a.x);
+ // upright page with the phone held sideways: gravity tells which way up it is. Never during a ride.
+ if(!run&&was=='up'&&Math.abs(a.x)>6.5){const k=(APPLE?-a.x:a.x)>0?0:1;if(k==save.side)flip=0;else if(++flip>40){flip=0;save.side=k;store();seenSize='';fit()}}
  if(Math.hypot(a.x,a.y)>2.5){const t=Math.atan2(a.y*sgn,a.x*sgn);raw=run?raw+Math.atan2(Math.sin(t-raw),Math.cos(t-raw)):t} // keeps counting past upside down
  const t=raw-save.zero;if(!run&&Math.abs(t-roll)>3)roll=t;const ms=Math.min(100,now-seen);seen=now;rate+=((t-prevT)/Math.max(ms,4)*1000-rate)*(1-Math.exp(-ms/90));prevT=t;roll+=(t-roll)*(1-Math.exp(-ms/(26+70/(1+Math.abs(rate)*1.6))));
  if(held.lb||held.lf)return;inp.tilt=1;inp.ang=roll*save.tune.tilt;inp.full=.26*save.tune.flip;inp.chase=save.tune.chase;inp.lean=lim(roll/.6,-1,1)});
