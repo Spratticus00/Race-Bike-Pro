@@ -16,6 +16,8 @@ if(!save.v13){save.v13=1;for(const i of[3,5,8]){delete save.best[i];delete save.
 if(!save.v111){save.v111=1;for(const k of['best','star','ghost']){const o={};for(const i in save[k])o[+i+24]=save[k][i];save[k]=o}}
 // 1.12 replaced every track, so results for the old ones are cleared
 if(!save.v112){save.v112=1;save.best={};save.star={};save.ghost={}}
+// 1.13 rebuilt every loop, so times on tracks with loops start again
+if(!save.v113){save.v113=1;for(const k of['best','star','ghost'])LEVELS.forEach((l,i)=>{if(/\bO\d/.test(l.t))delete save[k][i]})}
 if(!save.v11){save.v11=1;save.tune.flip=1;try{const m=JSON.parse(localStorage.getItem('newt2')||'{}'),t=m.tune;if(t){if(t.tilt)save.tune.tilt=t.tilt;if(t.chase)save.tune.chase=t.chase;if(t.flip)save.tune.flip=Math.max(.6,Math.min(1,t.flip*35/25))}if(m.zero)save.zero=m.zero}catch(e){}}
 const store=()=>{try{localStorage.setItem('race-bike-pro',JSON.stringify(save))}catch(e){}};
 let W=1,Hh=1,dpr=1,sc=1,mode='garage',li=0,Lv=build(LEVELS[0].t),ride=newRide(Lv,BIKES[save.bike]),going=false,acc=0,last=0,rec=[],parts=[],fling=null,msgT=0,deadT=0,wob=0;
@@ -23,7 +25,7 @@ let live=false,sgn=1,seen=0,roll=0,raw=0,asked=null,perms=null,rate=0,prevT=0,vi
 let side=.235;const cam={x:0,y:0,z:1},inp={gas:0,brake:0,lean:0,tilt:0,ang:0},held={};
 
 // Raise this with every release, together with version.json and the cache name in sw.js.
-const VERSION='1.12';
+const VERSION='1.13';
 const fresh=()=>{const r=newRide(Lv,BIKES[save.bike]);r.c.grav*=save.tune.grav;return r};
 // ---- the stage is always landscape; an upright phone gets the game drawn sideways ----
 // Landscape only. When the phone has turned its screen, the game is drawn straight. Only if the phone keeps its screen upright
@@ -67,7 +69,7 @@ function ground(w){const t=TH[w],x0=cam.x-W/sc/cam.z*.6,x1=cam.x+W/sc/cam.z*.6;x
  for(const l of Lv.lines){const o=under(l);if(l.x1<x0-30||l.x0>x1+30)continue;let i=0,j=l.p.length-1;if(l.x0<x0-200||l.x1>x1+200){while(i<j&&l.p[i+1][0]<x0-60&&l.p[i][0]<x0-60)i++;while(j>i&&l.p[j-1][0]>x1+60&&l.p[j][0]>x1+60)j--}
   const line=(d,wd,s,cap='round')=>{x.lineWidth=wd;x.strokeStyle=s;x.lineCap=cap;x.beginPath();for(let k=i;k<=j;k++)x.lineTo(l.p[k][0]+o[k][0]*d,l.p[k][1]+o[k][1]*d);x.stroke()};
   line(9,24,INK);line(12,12,t.soil[0],'butt');line(15,5,dk(t.soil[0],.35),'butt');line(5,8,dk(t.top,.25),'butt');line(3.4,5,t.top,'butt');line(2.4,1.8,lt(t.top,.65),'butt')}
- for(const l of Lv.loops){if(l.x+l.R+30<x0||l.x-l.R-30>x1)continue;const c=(r,wd,s)=>{x.lineWidth=wd;x.strokeStyle=s;x.beginPath();x.arc(l.x,l.y,r,0,TAU);x.stroke()};c(l.R+8,20,INK);c(l.R+8,13,dk(t.top,.25));c(l.R+6.5,7,t.top);c(l.R+5,2,lt(t.top,.7));for(let i=0;i<20;i++){const a=i/20*TAU;x.fillStyle=INK;x.beginPath();x.arc(l.x+Math.cos(a)*(l.R+11),l.y+Math.sin(a)*(l.R+11),1.7,0,TAU);x.fill()}}
+ for(const l of Lv.loops){if(l.x+l.R+30<x0||l.x-l.R-30>x1)continue;const c=(r,wd,s,e=0)=>{x.lineWidth=wd;x.strokeStyle=s;x.lineCap='round';x.beginPath();x.arc(l.x,l.y,r,Math.PI/2+l.open+e,Math.PI/2-l.open-e+TAU);x.stroke()};c(l.R+8,20,INK);c(l.R+8,13,dk(t.top,.25));c(l.R+5.5,7,t.top);c(l.R+3.6,1.8,lt(t.top,.65),.02);x.lineCap='butt'}
 const fx=Lv.finish,fy=Lv.finishY;if(fx<x1){x.strokeStyle=INK;x.lineWidth=9;x.beginPath();x.moveTo(fx,fy);x.lineTo(fx,fy-122);x.stroke();x.strokeStyle='#eef2f6';x.lineWidth=4;x.stroke();x.fillStyle=INK;x.fillRect(fx-3,fy-125,70,46);for(let i=0;i<5;i++)for(let j=0;j<3;j++){x.fillStyle=(i+j)%2?'#fff':'#2b2935';x.fillRect(fx+i*12.8,fy-122+j*13.3,12.8,13.3)}}}
 function bikeAt(b,X,Y,a,o,z){x.save();x.translate(X,Y);x.rotate(a);x.translate(0,HC);x.scale(.5,.5);drawBike(x,b,z,o);x.restore()}
 
@@ -134,7 +136,7 @@ function show(m){mode=m;hush();$('hud').hidden=$('over').hidden=true;$('garage')
 function cards(){$('note').textContent=`${Object.values(save.star).reduce((a,b)=>a+b,0)} of ${LEVELS.length*3} stars, riding ${BIKES[save.bike].n}`;const at=$('cards').scrollLeft;$('cards').innerHTML=LEVELS.map((l,i)=>`<button data-i="${i}"><b><span>${l.n}</span><span class="st">${'★'.repeat(save.star[i]||0)+'☆'.repeat(3-(save.star[i]||0))}</span></b><canvas width="440" height="110"></canvas><small><span>${(save.best[i]?save.best[i].toFixed(2)+(save.ghost[i]?.n?' on '+save.ghost[i].n:''):WORLDS[l.w])}</span><span>${(save.star[i]==3?'':'★★★ '+(PAR[i]*1.06).toFixed(1))}</span></small></button>`).join('');$('cards').scrollLeft=at;
  [...$('cards').querySelectorAll('canvas')].forEach((c,i)=>{const g=c.getContext('2d'),L=LEVELS[i].L||=build(LEVELS[i].t),k=Math.min(430/(L.finish+560),84/Math.max(300,L.maxY-L.minY+160)),t=TH[LEVELS[i].w],mid=(L.minY+L.maxY)/2,kk=k;g.fillStyle=lt(t.sky[1],.25);g.beginPath();g.roundRect(0,4,440,102,10);g.fill();g.save();g.clip();const X=v=>220+(v-(L.finish-120)/2)*k,Y=v=>62+(v-mid)*kk;g.lineJoin='round';
   g.lineCap='round';for(const l of L.lines){g.strokeStyle=INK;g.lineWidth=4.6;g.beginPath();l.p.forEach(p=>g.lineTo(X(p[0]),Y(p[1])));g.stroke()}
-  for(const l of L.loops){g.beginPath();g.ellipse(X(l.x),Y(l.y),l.R*k,l.R*kk,0,0,TAU);g.stroke()}g.fillStyle='#e0301c';g.beginPath();g.moveTo(X(L.finish),Y(L.finishY)-2);g.lineTo(X(L.finish),Y(L.finishY)-24);g.lineTo(X(L.finish)+13,Y(L.finishY)-18);g.lineTo(X(L.finish),Y(L.finishY)-12);g.fill();g.restore()})}
+  for(const l of L.loops){g.beginPath();g.ellipse(X(l.x),Y(l.y),l.R*k,l.R*kk,0,Math.PI/2+l.open,Math.PI/2-l.open+TAU);g.stroke()}g.fillStyle='#e0301c';g.beginPath();g.moveTo(X(L.finish),Y(L.finishY)-2);g.lineTo(X(L.finish),Y(L.finishY)-24);g.lineTo(X(L.finish)+13,Y(L.finishY)-18);g.lineTo(X(L.finish),Y(L.finishY)-12);g.fill();g.restore()})}
 const tiles=[];const COL={ACRO:'#4f7d0c',GHOST:'#2f7f9f',AWD:'#2f6fb8',EXTRA:'#c42350',TUNED:'#a04a12',HOG:'#525b6b',INDESTRUCTIBLE:'#7a5233',SUPER_HELMET:'#0b7698',LOW_GRAVITY:'#c2571a',SUPER:'#c42338',ULTRA:'#5b2be0',REVERSE:'#8c6300'};
 function pick(i,snap){save.bike=i;save.bn=BIKES[i].n;store();wob=1;const b=BIKES[i],c=config(b),spin=c.spin/c.damp/c.inertia*900*.95;$('bn').textContent=b.n;$('bg').textContent=b.grp;$('bd').textContent=b.d;
  $('bars').innerHTML=[['Speed',b.speed/350,b.speed],['Spin',spin/1.9,Math.round(spin*100/.95)],['Length',c.hw/47,Math.round(c.hw/32*100)]].map(([n,v,t])=>`<div class="bar"><span>${n}</span><i><b style="width:${Math.min(100,v*100)}%"></b></i><span>${t}</span></div>`).join('');

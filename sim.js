@@ -13,7 +13,7 @@ const ABILITY={
  GHOST:{name:'Ghost phasing',txt:'Rider passes through the track, so it can ride upside down',f:c=>{c.ghost=true}},
  HOG:{name:'Hog geometry',txt:'Long wheelbase: steady, slow to turn over',f:c=>{c.hw=47;c.inertia*=1.55}},
  INDESTRUCTIBLE:{name:'Indestructible',txt:'Crashes never break bike or rider',f:c=>{c.tough=true}},
- SUPER_HELMET:{name:'Super helmet',txt:'Head hits do not end the run',f:c=>{c.helmet=true}},
+ SUPER_HELMET:{name:'Super helmet',txt:'Hits to the head or body do not end the run',f:c=>{c.helmet=true}},
  LOW_GRAVITY:{name:'Low gravity',txt:'Longer, floatier jumps',f:c=>{c.grav*=.72}},
  SUPER:{name:'Super speed',txt:'Three times the engine power',f:c=>{c.power=3;c.force=1.5;c.grip*=1.25;c.brake*=1.5}},
  ULTRA:{name:'Ultra speed',txt:'Three and a half times the power',f:c=>{c.power=3.5;c.force=1.55;c.grip*=1.3;c.brake*=1.6}},
@@ -121,49 +121,52 @@ function config(b){const c={...NORMAL};for(const a of b.ab)ABILITY[a].f(c,b);ret
 // f len straight | u radius,angle curve up | d radius,angle curve down | h angle sharp corner to that heading | S len,dy smooth rise or drop
 // H radius,angle hill | V radius,angle dip | R angle take-off ramp | Q radius steep curved step, then level | W dead end (curls up to a wall)
 // G gap,dy,angle jump to a new road that slopes down by that angle, then levels | ( ... ) a side road; the pen goes back afterwards
-// O radius loop | X flag
+// O radius,rise,drop broken loop: a ramp climbs by rise to a peak, a ring with an open foot hangs over the peak, the road falls by drop | X flag
 const WORLDS=['Copper Canyon','Pine Summit','Harbor Night','Iron Foundry'];
 const LEVELS=[
  {w:0,n:'Sunrise Run',t:`f620 H300,30 f240 H300,30 H300,30 f420 H360,34 H300,28 f320 V320,30 f260 H380,34 f420 X f1500`},
- {w:0,n:'First Loop',t:`f640 R24 G260,-10,20 f460 O170 f420 H300,28 f300 R28 G420,-50,18 f320 f200 V320,46 f240 O190 f420 R26 G380,40,24 f360 X f1500`},
+ {w:0,n:'First Loop',t:`f640 R24 G260,-10,20 f460 O130,110,110 f420 H300,28 f300 R28 G420,-50,18 f320 f200 V320,46 f240 O140,50,150 f420 R26 G380,40,24 f360 X f1500`},
  {w:0,n:'Long Climb',t:`f560 H300,30 H340,33 S640,-260 f160 V320,38 f200 R26 G340,60,24 f260 S500,-180 f140 R24 G360,60,26 f320 f240 V340,50 f180 Q220 f280 G160,320,0 f600 X f1500`},
- {w:0,n:'Double Ring',t:`f720 O170 f340 O210 f420 R30 G420,40,28 f260 V340,42 f240 O180 f380 R24 G380,-30,0 f360 f200 V360,56 f240 Q220 f260 S620,300 f360 O230 f420 X f1500`},
+ {w:0,n:'Double Ring',t:`f560 R44 G250,-90,42 f220 O140,120,110 f260 O140,50,130 f220 R24 G340,-20,0 f260 V340,42 f240 O135,90,150 f380 R24 G380,-30,0 f560 V360,56 f240 Q220 f260 S620,300 f300 O170,120,110 f420 X f1500`},
  {w:0,n:'Canyon Hop',t:`f620 R24 G300,20,0 f230 R20 G260,20,0 f220 R20 G260,20,0 f220 R20 G300,60,28 f420 H340,34 f160 R28 G420,40,26 f300 f200 Q220 f280 G200,130,0 f260 G200,130,0 f460 V340,48 f200 R26 G360,30,24 f360 X f1500`},
- {w:0,n:'Big Wheel',t:`f420 S760,320 f420 O290 f460 R30 G480,-120,20 f280 V340,40 f200 R26 G380,40,24 f320 f220 S560,-240 f200 V340,50 f220 S700,380 f360 O240 f440 X f1500`},
- {w:0,n:'Stairway',t:`f620 Q210 f330 Q210 f330 Q210 f360 S900,560 f260 R30 G480,40,28 f260 O190 f420 X f1500`},
- {w:0,n:'Brake Check',t:`f480 S620,200 f460 G240,120,0 f280 G230,120,0 f280 G230,120,0 f420 H340,32 f380 ( G230,0,0 f330 W ) G-40,330,0 f900 O190 f400 f200 V340,46 f240 R24 G320,30,22 f360 X f1500`},
+ {w:0,n:'Big Wheel',t:`f420 S760,320 f420 O220,110,110 f460 R30 G480,-120,20 f280 V340,40 f200 R26 G380,40,24 f320 f220 S560,-240 f200 V340,50 f220 S700,380 f360 O180,50,150 f440 X f1500`},
+ {w:0,n:'Stairway',t:`f620 Q210 f330 Q210 f330 Q210 f360 S900,560 f260 R30 G480,40,28 f260 O140,140,90 f420 X f1500`},
+ {w:0,n:'Brake Check',t:`f480 S620,200 f460 G240,120,0 f280 G230,120,0 f280 G230,120,0 f420 H340,32 f380 ( G230,0,0 f330 W ) G-40,330,0 f900 O140,80,160 f400 f200 V340,46 f240 R24 G320,30,22 f360 X f1500`},
 
  {w:1,n:'Rolling Green',t:`f560 V340,36 V340,36 H360,32 f260 V420,42 f200 R26 G340,30,26 f240 H340,32 V340,38 f420 X f1500`},
  {w:1,n:'Half Pipe',t:`f520 V360,62 f260 V400,64 f240 R26 G320,30,24 f260 V420,68 f300 R28 G420,40,28 f340 X f1500`},
- {w:1,n:'Slow Down',t:`f640 ( G220,0,0 f420 W ) G-30,320,0 f760 R22 G280,-20,0 f260 ( G220,0,0 f360 W ) G-30,300,0 f740 V360,46 f280 R26 G360,20,22 f320 f260 Q230 f260 G170,300,0 f620 O200 f420 X f1500`},
+ {w:1,n:'Slow Down',t:`f640 ( G220,0,0 f420 W ) G-30,320,0 f760 R22 G280,-20,0 f260 ( G220,0,0 f360 W ) G-30,300,0 f740 V360,46 f280 R26 G360,20,22 f320 f260 Q230 f260 G170,300,0 f620 O150,60,130 f420 X f1500`},
  {w:1,n:'Ridge Line',t:`f560 Q240 f300 R22 G300,40,0 f240 R20 G280,40,24 f300 V380,50 f120 Q240 f280 S760,420 f280 R32 G520,20,30 f340 X f1500`},
- {w:1,n:'Deep Drop',t:`f560 S420,-160 f260 G140,420,0 f640 Q250 f280 G150,380,0 f620 O210 f420 V380,54 f260 Q240 f260 S620,300 f380 X f1500`},
- {w:1,n:'Three Rings',t:`f420 R24 G260,40,26 f420 O160 f420 O210 f460 O270 f480 R32 G560,-140,0 f420 f240 V380,60 f200 Q230 f260 S640,340 f340 R26 G380,20,24 f360 X f1500`},
+ {w:1,n:'Deep Drop',t:`f560 S420,-160 f260 G140,420,0 f640 Q250 f280 G150,380,0 f620 O160,120,70 f420 V380,54 f260 Q240 f260 S620,300 f380 X f1500`},
+ {w:1,n:'Three Rings',t:`f420 R24 G260,40,26 f420 O120,110,110 f420 O160,50,150 f460 O200,140,90 f480 R32 G560,-140,0 f420 f240 V380,60 f200 Q230 f260 S640,340 f340 R26 G380,20,24 f360 X f1500`},
  {w:1,n:'Switchgrass',t:`f560 V360,56 f140 R22 G280,20,0 f230 R18 G250,20,0 f220 R18 G250,40,24 f260 V400,64 f200 Q240 f260 ( G220,0,0 f340 W ) G-30,360,0 f780 H360,34 f220 R28 G420,30,26 f320 X f1500`},
- {w:1,n:'Summit Push',t:`f600 Q230 f260 Q230 f260 R22 G300,60,0 f240 G220,160,0 f260 G220,160,0 f460 V400,66 f260 O220 f460 Q260 f260 S800,420 f220 R32 G560,20,30 f340 X f1500`},
+ {w:1,n:'Summit Push',t:`f600 Q230 f260 Q230 f260 R22 G300,60,0 f240 G220,160,0 f260 G220,160,0 f460 V400,66 f260 O165,80,160 f460 Q260 f260 S800,420 f220 R32 G560,20,30 f340 X f1500`},
 
- {w:2,n:'Pier Hop',t:`f600 R24 G300,20,0 f210 G210,40,0 f210 G210,40,0 f220 R22 G300,20,24 f420 O190 f380 R26 G360,-20,0 f230 R18 G260,40,24 f340 f200 V360,60 f240 Q230 f240 G190,140,0 f240 G190,140,0 f460 O210 f420 X f1500`},
+ {w:2,n:'Pier Hop',t:`f600 R24 G300,20,0 f210 G210,40,0 f210 G210,40,0 f220 R22 G300,20,24 f420 O140,60,130 f380 R26 G360,-20,0 f230 R18 G260,40,24 f340 f200 V360,60 f240 Q230 f240 G190,140,0 f240 G190,140,0 f460 O160,120,70 f420 X f1500`},
  {w:2,n:'Sky Steps',t:`f560 R40 G200,-60,0 f220 R40 G200,-60,0 f220 R40 G200,-60,0 f260 S560,480 f160 V360,58 f120 R34 G520,-60,0 f420 f260 V400,68 f240 R40 G200,-60,0 f220 R40 G200,-60,0 f260 G160,420,0 f700 X f1500`},
- {w:2,n:'Crossover',t:`f640 O200 f380 Q230 f240 ( G220,0,0 f380 W ) G-30,420,0 f800 R30 G440,-40,0 f260 R22 G300,60,26 f260 V380,60 f260 O200 f400 X f1500`},
- {w:2,n:'Freefall',t:`f420 S620,-240 f220 G130,520,0 f700 R34 G520,40,30 f260 V400,68 f160 Q250 f240 G150,500,0 f720 O230 f420 R26 G360,-10,0 f360 f220 Q240 f230 ( G220,0,0 f330 W ) G-30,480,0 f860 X f1500`},
- {w:2,n:'Tightrope',t:`f580 R22 G280,20,0 f180 R16 G230,20,0 f170 R16 G230,20,0 f160 R16 G230,20,0 f150 R16 G250,60,26 f420 Q230 f200 G200,140,0 f210 G200,140,0 f210 G200,140,0 f420 R26 G360,20,24 f320 f260 V400,66 f180 R20 G260,20,0 f180 R16 G230,20,0 f170 R16 G240,50,24 f420 O210 f420 X f1500`},
- {w:2,n:'Harbor Bowl',t:`f460 S560,220 f200 V420,74 f200 O210 f440 V440,76 f220 R26 G320,20,0 f220 ( G220,0,0 f340 W ) G-30,380,0 f820 Q260 f240 S720,420 f300 R30 G480,0,28 f340 X f1500`},
- {w:2,n:'Night Flight',t:`f420 S700,340 f260 R38 G760,-60,30 f260 V380,60 f140 R34 G560,-40,0 f250 Q230 f220 G160,420,0 f640 O240 f460 R34 G620,40,30 f340 X f1500`},
- {w:2,n:'Dockmaster',t:`f600 Q220 f210 R20 G260,40,0 f200 Q220 f210 ( G210,0,0 f320 W ) G-30,460,0 f840 O220 f420 V420,72 f160 R20 G260,20,0 f190 R16 G230,30,0 f180 G200,160,0 f220 G200,160,0 f520 O260 f460 R32 G540,-60,0 f380 X f1500`},
+ {w:2,n:'Crossover',t:`f640 O150,110,110 f380 Q230 f240 ( G220,0,0 f380 W ) G-30,420,0 f800 R30 G440,-40,0 f260 R22 G300,60,26 f260 V380,60 f260 O150,50,150 f400 X f1500`},
+ {w:2,n:'Freefall',t:`f420 S620,-240 f220 G130,520,0 f700 R34 G520,40,30 f260 V400,68 f160 Q250 f240 G150,500,0 f720 O170,140,90 f420 R26 G360,-10,0 f360 f220 Q240 f230 ( G220,0,0 f330 W ) G-30,480,0 f860 X f1500`},
+ {w:2,n:'Tightrope',t:`f580 R22 G280,20,0 f180 R16 G230,20,0 f170 R16 G230,20,0 f160 R16 G230,20,0 f150 R16 G250,60,26 f420 Q230 f200 G200,140,0 f210 G200,140,0 f210 G200,140,0 f420 R26 G360,20,24 f320 f260 V400,66 f180 R20 G260,20,0 f180 R16 G230,20,0 f170 R16 G240,50,24 f420 O160,80,160 f420 X f1500`},
+ {w:2,n:'Harbor Bowl',t:`f460 S560,220 f200 V420,74 f200 O160,60,130 f440 V440,76 f220 R26 G320,20,0 f220 ( G220,0,0 f340 W ) G-30,380,0 f820 Q260 f240 S720,420 f300 R30 G480,0,28 f340 X f1500`},
+ {w:2,n:'Night Flight',t:`f420 S700,340 f260 R38 G760,-60,30 f260 V380,60 f140 R34 G560,-40,0 f250 Q230 f220 G160,420,0 f640 O180,120,70 f460 R34 G620,40,30 f340 X f1500`},
+ {w:2,n:'Dockmaster',t:`f600 Q220 f210 R20 G260,40,0 f200 Q220 f210 ( G210,0,0 f320 W ) G-30,460,0 f840 O165,110,110 f420 V420,72 f160 R20 G260,20,0 f190 R16 G230,30,0 f180 G200,160,0 f220 G200,160,0 f520 O195,110,150 f460 R32 G540,-60,0 f380 X f1500`},
 
- {w:3,n:'Forge Start',t:`f600 O180 f360 Q230 f260 G150,380,0 f640 V400,68 f240 R28 G400,20,26 f260 O220 f420 X f1500`},
- {w:3,n:'The Ladder',t:`f560 Q220 f240 Q220 f240 Q220 f240 Q220 f260 S1000,760 f260 O270 f460 R32 G540,-80,0 f230 R18 G260,60,26 f340 f240 V420,72 f200 G160,320,0 f620 X f1500`},
+ {w:3,n:'Forge Start',t:`f600 O135,140,90 f360 Q230 f260 G150,380,0 f640 V400,68 f240 R28 G400,20,26 f260 O165,80,160 f420 X f1500`},
+ {w:3,n:'The Ladder',t:`f560 Q220 f240 Q220 f240 Q220 f240 Q220 f260 S1000,760 f260 O200,110,130 f460 R32 G540,-80,0 f230 R18 G260,60,26 f340 f240 V420,72 f200 G160,320,0 f620 X f1500`},
  {w:3,n:'Chute Climb',t:`f620 ( G220,0,0 f360 W ) G-30,560,0 f760 Q280 f220 Q260 f230 ( G210,0,0 f330 W ) G-30,540,0 f760 Q280 f240 R24 G320,60,26 f340 X f1500`},
- {w:3,n:'Molten Rings',t:`f720 O200 f380 O240 f420 Q250 f220 G160,420,0 f700 O280 f480 V420,74 f200 R24 G300,20,0 f190 R16 G240,60,24 f420 O200 f420 X f1500`},
- {w:3,n:'Knife Edge',t:`f560 R20 G260,20,0 f150 R14 G220,10,0 f140 R14 G220,10,0 f130 R14 G220,10,0 f130 R14 G240,50,26 f400 Q250 f170 G190,150,0 f170 G190,150,0 f170 G190,150,0 f440 V420,72 f140 R36 G620,-40,0 f260 R20 G280,60,26 f340 f220 Q250 f220 ( G210,0,0 f320 W ) G-30,500,0 f900 O230 f420 X f1500`},
- {w:3,n:'Pressure Drop',t:`f420 S560,-300 f200 G130,600,0 f720 Q270 f200 ( G210,0,0 f320 W ) G-30,520,0 f820 O250 f440 Q250 f190 G150,460,0 f640 V430,76 f200 R30 G460,20,28 f340 X f1500`},
- {w:3,n:'Overtime',t:`f600 V380,66 f140 Q240 f190 R20 G260,40,0 f180 Q240 f200 G150,560,0 f760 O270 f460 R22 G280,20,0 f170 R16 G230,20,0 f160 R16 G230,40,24 f300 ( G210,0,0 f320 W ) G-30,480,0 f820 Q270 f220 S820,460 f260 R36 G700,0,30 f340 X f1500`},
- {w:3,n:'Iron Crown',t:`f620 Q230 f190 Q230 f190 G180,160,0 f190 G180,160,0 f190 G180,160,0 f460 O240 f420 V430,76 f140 Q260 f180 ( G200,0,0 f300 W ) G-30,600,0 f900 O290 f480 R20 G260,10,0 f150 R14 G220,10,0 f140 R14 G220,40,24 f380 Q260 f180 G150,480,0 f700 V440,78 f160 R38 G760,-40,30 f360 X f1500`},
+ {w:3,n:'Molten Rings',t:`f720 O150,120,70 f380 O180,110,110 f420 Q250 f220 G160,420,0 f700 O210,110,150 f480 V420,74 f200 R24 G300,20,0 f190 R16 G240,60,24 f420 O150,140,90 f420 X f1500`},
+ {w:3,n:'Knife Edge',t:`f560 R20 G260,20,0 f150 R14 G220,10,0 f140 R14 G220,10,0 f130 R14 G220,10,0 f130 R14 G240,50,26 f400 Q250 f170 G190,150,0 f170 G190,150,0 f170 G190,150,0 f440 V420,72 f140 R36 G620,-40,0 f260 R20 G280,60,26 f340 f220 Q250 f220 ( G210,0,0 f320 W ) G-30,500,0 f900 O170,80,160 f420 X f1500`},
+ {w:3,n:'Pressure Drop',t:`f420 S560,-300 f200 G130,600,0 f720 Q270 f200 ( G210,0,0 f320 W ) G-30,520,0 f820 O190,110,130 f440 Q250 f190 G150,460,0 f640 V430,76 f200 R30 G460,20,28 f340 X f1500`},
+ {w:3,n:'Overtime',t:`f600 V380,66 f140 Q240 f190 R20 G260,40,0 f180 Q240 f200 G150,560,0 f760 O200,120,70 f460 R22 G280,20,0 f170 R16 G230,20,0 f160 R16 G230,40,24 f300 ( G210,0,0 f320 W ) G-30,480,0 f820 Q270 f220 S820,460 f260 R36 G700,0,30 f340 X f1500`},
+ {w:3,n:'Iron Crown',t:`f620 Q230 f190 Q230 f190 G180,160,0 f190 G180,160,0 f190 G180,160,0 f460 O180,110,110 f420 V430,76 f140 Q260 f180 ( G200,0,0 f300 W ) G-30,600,0 f900 O220,110,150 f480 R20 G260,10,0 f150 R14 G220,10,0 f140 R14 G220,40,24 f380 Q260 f180 G150,480,0 f700 V440,78 f160 R38 G760,-40,30 f360 X f1500`},
 ];
 // Star times start from a near-perfect computer run on the Classic bike: three stars within about 1.4 times that, two within 1.7.
-const PAR=[12.0, 12.9, 14.3, 15.0, 12.1, 13.2, 14.8, 18.0, 12.7, 14.9, 16.6, 12.9, 16.5, 15.8, 16.9, 21.5, 17.7, 17.0, 16.9, 14.8, 15.7, 20.6, 18.5, 21.8, 17.7, 23.2, 16.0, 23.1, 22.4, 24.6, 24.4, 37.9];
+const PAR=[11.9, 12.9, 14.5, 20.6, 11.9, 15.8, 13.7, 17.0, 12.7, 17.7, 17.2, 12.8, 16.6, 17.8, 17.6, 21.3, 16.2, 18.3, 16.2, 20.6, 14.0, 22.0, 16.5, 24.7, 17.2, 19.4, 14.7, 23.2, 25.9, 23.2, 23.9, 37.0];
 const stars=(i,t,flips)=>t<=PAR[i]*1.06&&(!LEVELS[i].flip||flips)?3:t<=PAR[i]*1.3?2:1;
 const SIZE=2.2; // the track language is written small; jumps grow with the square of speed, so everything is built this much larger
+// Loops are rings with an open foot, hung over the peak of a ramp. Measured from the original game: the peak lies 1.41 radii under the
+// middle, so the 45 degree ramp points straight along the inside of the ring. The ring is solid: its outside can be ridden on too.
+const RING={open:.72,high:1.41,off:.1,thick:16}; // half of the opening (rad); height of the middle above the peak and how far it lies beyond it (radii); thickness
 const RAD=Math.PI/180,CELL=40; // width of the strips the road is sorted into for quick lookup
 function build(txt){const seg=[],lines=[],loops=[],arcs=[];let x=-376,y=-60,h=-50,cur=null,fin=null;const stack=[];
  const add=(x1,y1,x2,y2,o={})=>{const dx=x2-x1,dy=y2-y1,q=Math.hypot(dx,dy);if(q>.01)seg.push({x1,y1,x2,y2,nx:dy/q,ny:-dx/q,q,k:0,...o})};
@@ -179,12 +182,18 @@ function build(txt){const seg=[],lines=[],loops=[],arcs=[];let x=-376,y=-60,h=-5
   if(k=='R')turn(260,a[0]);if(k=='Q'){turn(a[0],a[1]||72);h=0}if(k=='W'){turn(110,88);const X=x,Y=y;for(let i=1;i<=6;i++)to(X,Y-i*80)}
   if(k=='('){stack.push([x,y,h])}if(k==')'){[x,y,h]=stack.pop()}
   if(k=='G'){x+=a[0];y+=a[1];h=-(a[2]||0);open();if(a[2])turn(260,a[2])}
-  if(k=='O'){const R=a[0],cx=x+R*.2,cy=y-R,id=loops.length;loops.push({x:cx,y:cy,R});for(let i=0;i<96;i++){const f=t=>[cx+R*Math.sin(t),cy+R*Math.cos(t)],p=i/96*2*Math.PI,q=(i+1)/96*2*Math.PI;add(...f(p),...f(q),{loop:id,half:(i+.5)/96<.25?1:(i+.5)/96>.75?2:3})}for(let i=1;i<=4;i++)to(cx-R*.2+R*.35*i,y)}
+  if(k=='O'){const R=a[0],up=(rise,s)=>{const r=Math.min(260,rise/.2929),l=(rise-r*.2929)/.7071,go=()=>{if(l>1){const n=Math.ceil(l/40),X=x,Y=y;for(let i=1;i<=n;i++)to(X+l*.7071*i/n,Y-s*l*.7071*i/n)}};if(s>0){turn(r,45);go()}else{go();turn(r,45)}};
+   up(a[1]||R*.7,1);const cx=x+R*RING.off,cy=y-R*RING.high,id=loops.length,t0=RING.open,T=RING.thick;loops.push({x:cx,y:cy,R,open:t0,kx:x,ky:y});
+   const P=(q,t)=>[cx+q*Math.sin(t),cy+q*Math.cos(t)],n=90,pts=[];for(let i=0;i<=n;i++)pts.push(P(R,t0+(2*Math.PI-2*t0)*i/n));
+   const cap=(t,s)=>{const[ex,ey]=P(R+T/2,t),b=[Math.sin(t),Math.cos(t)],c=[Math.cos(t)*s,-Math.sin(t)*s];for(let i=1;i<6;i++){const q=i/6*Math.PI;pts.push([ex-s2*b[0]*Math.cos(q)*T/2+c[0]*Math.sin(q)*T/2,ey-s2*b[1]*Math.cos(q)*T/2+c[1]*Math.sin(q)*T/2])}};
+   let s2=1;cap(2*Math.PI-t0,1);for(let i=n;i>=0;i--)pts.push(P(R+T,t0+(2*Math.PI-2*t0)*i/n));s2=-1;cap(t0,-1);pts.push(pts[0]);for(let i=1;i<pts.length;i++)add(...pts[i-1],...pts[i],{loop:id});
+   h=-45;up(a[2]||a[1]||R*.7,-1);h=0}
   if(k=='X')fin=[x,y]}
  if(!fin)fin=[x-420,y];
  // only corners that stick out can be hit as points; inside corners belong to the two surfaces that meet there
  const key=(s,X,Y)=>(s.under?'u':'')+(s.loop??'')+':'+X.toFixed(2)+','+Y.toFixed(2),starts=new Map();for(const s of seg)starts.set(key(s,s.x1,s.y1),s);
  for(const s of seg){const n=starts.get(key(s,s.x2,s.y2));const out=n?(n.x2-n.x1)*s.nx+(n.y2-n.y1)*s.ny<-1e-3*n.q:s.loop==null;s.p2=out;if(n&&!out)n.p1=false}
+ for(const l of lines){const p=l.p,e=[p[0],p[p.length-1]];for(const s of seg)if(s.loop==null&&!s.under&&e.some(q=>Math.hypot((s.x1+s.x2)/2-q[0],(s.y1+s.y2)/2-q[1])<45))s.tip=true}
  const grid=new Map();for(const s of seg){s.t=Math.min(s.y1,s.y2);s.b=Math.max(s.y1,s.y2);for(let c=Math.floor((Math.min(s.x1,s.x2)-30)/CELL);c<=Math.floor((Math.max(s.x1,s.x2)+30)/CELL);c++){if(!grid.has(c))grid.set(c,[]);grid.get(c).push(s)}}
  const all=lines.flatMap(l=>l.p.map(p=>p[1]));return{seg,grid,lines,loops,arcs,finish:fin[0],finishY:fin[1],maxY:Math.max(...all),minY:Math.min(...all)}}
 function newRide(L,b){const c=config(b);
@@ -192,7 +201,6 @@ function newRide(L,b){const c=config(b);
 // contacts of a circle with the track: up to two, deepest first
 function touch(r,x,y,rad){const S=r.L.grid.get(Math.floor(x/CELL));if(!S)return[];let a=null,b=null;const C=[];
  for(const s of S){
-  if(s.loop!=null&&s.half!=3&&(r.ph[s.loop]?1:2)==s.half)continue;
   if(y<s.t-rad||y>s.b+rad)continue;const dx=s.x2-s.x1,dy=s.y2-s.y1,ex=x-s.x1,ey=y-s.y1,u=(ex*dx+ey*dy)/(s.q*s.q),sd=ex*s.nx+ey*s.ny;
   if(sd>rad||sd<(s.loop!=null?-7:-rad*.45))continue;let d,nx,ny;
   if(u>=0&&u<=1){d=rad-sd;nx=s.nx;ny=s.ny}
@@ -209,12 +217,22 @@ function bump(r,rx,ry,c,e,mu,tw=1){const vx=r.vx-r.w*ry,vy=r.vy+r.w*rx,vn=vx*c.n
  const tx=-c.ny,ty=c.nx,vt=vx*tx+vy*ty,rt=(rx*ty-ry*tx)*tw,f=Math.max(-mu*j,Math.min(mu*j,-vt/(1+rt*rt/r.c.inertia)));push(r,rx,ry,tx*f,ty*f,tw);return-vn}
 // The loop the bike is in, or about to ride into (within LOOP.near seconds of its foot), and the angle of the track there.
 const LOOP={near:.45,safe:.36,free:.62,lift:.24,pull:14,max:9,grip:700}; // seconds; tilt up to which the loop holds the bike; tilt at which it is fully on its own; highest wheelie while held (rad); how firmly it settles; fastest settling (rad/s); extra turning strength in a loop (rad/s2)
-// below the loop's middle, before its foot or after leaving it, the bike is still on the level road that runs under the loop
-const under=(r,l)=>{const i=r.L.loops.indexOf(l),dx=r.x-l.x;return r.y>l.y&&(r.ph[i]?dx>0:dx<0)};
+// on the way out the bike stops turning as its front wheel passes the end of the ring, so it leaves in a straight line for the down slope
+const leaving=(r,l,dx,dy)=>{const p=Math.atan2(dx,dy);return p<0&&r.ph[r.L.loops.indexOf(l)]?p<-l.open-.65:Math.abs(p)>l.open-.12};
+// is the bike riding (or just about to touch) the inside of this ring? The open foot does not count.
+const inRing=(r,l)=>{const dx=r.x-l.x,dy=r.y-l.y,d=Math.hypot(dx,dy);return d<l.R&&d>l.R-75&&leaving(r,l,dx,dy)};
+const ringOf=r=>r.L.loops.find(l=>inRing(r,l));
 // a steep curved wall or bowl counts as part of a loop while the bike is against it
 const wall=r=>{for(const l of r.L.arcs){const dx=r.x-l.x,dy=r.y-l.y,d=Math.hypot(dx,dy);if(d<l.R&&d>l.R-75){const p=Math.atan2(dx,dy);if(p>l.a0-.05&&p<l.a1+.05)return l}}return null};
-function loopNear(r){const c=wall(r);if(c)return{l:c,in:1,slope:Math.atan2(-(r.x-c.x),r.y-c.y)};for(const l of r.L.loops){const dx=r.x-l.x,dy=r.y-l.y,d=Math.hypot(dx,dy);if(d<l.R)return under(r,l)?{l,in:1,slope:0}:d>l.R-75?{l,in:1,slope:Math.atan2(-dx,dy)}:null;
- const way=-dx*Math.sign(r.vx);if(way>-10&&way<60+Math.abs(r.vx)*LOOP.near&&Math.abs(r.y-(l.y+l.R))<90)return{l,slope:0}}return null}
+function loopNear(r){const c=wall(r);if(c)return{l:c,in:1,slope:Math.atan2(-(r.x-c.x),r.y-c.y)};for(let i=0;i<r.L.loops.length;i++){const l=r.L.loops[i],dx=r.x-l.x,dy=r.y-l.y,d=Math.hypot(dx,dy);if(inRing(r,l))return{l,in:1,slope:Math.atan2(-dx,dy)};
+ if(dy>0&&d<l.R*1.7&&Math.abs(Math.atan2(dx,dy))<1.1)return{l,gap:1,slope:r.ph[i]||r.vy>60?.72:-Math.PI/4}; // between the peak and the ring, on the way in or out
+ const way=(l.kx-r.x)*Math.sign(r.vx);if(way>-10&&way<60+Math.abs(r.vx)*LOOP.near&&r.y>l.ky-60&&r.y<l.ky+l.R*2)return{l,slope:0}}return null}
+// The body: a line from the head down to the bottom middle of the bike, between the wheels. It keeps a rail from passing between them.
+// Ground that curves up between the wheels, like the peak of a ramp, may reach a little higher than the end of a rail before it counts.
+const bodyHit=r=>{const c=r.c,[x1,y1]=place(r,HEAD[0],HEAD[1]),[x2,y2]=place(r,0,HC-2),ax=r.x+x1,ay=r.y+y1,bx=r.x+x2,by=r.y+y2,lim=(c.hw-WR*Math.SQRT2+2)/(HC-2-HEAD[1]);let best=null;
+ for(let k=Math.floor(Math.min(ax,bx)/CELL);k<=Math.floor(Math.max(ax,bx)/CELL);k++)for(const s of r.L.grid.get(k)||[]){if(s.under||Math.max(ay,by)<s.t||Math.min(ay,by)>s.b)continue;
+  const dx=bx-ax,dy=by-ay,ex=s.x2-s.x1,ey=s.y2-s.y1,D=dx*ey-dy*ex;if(Math.abs(D)<1e-9)continue;const px=s.x1-ax,py=s.y1-ay,u=(px*ey-py*ex)/D,v=(px*dy-py*dx)/D;
+  if(u<0||u>1||v<0||v>1||!s.tip&&s.loop==null&&u>1-lim)continue;if(!best||u<best.u)best={u,s,x:ax+dx*u,y:ay+dy*u}}return best};
 const HEAD=[3,-36,5]; // the rider's head: position from the centre of mass, and radius
 // The finish is two endless lines from the foot of the flagpole: one straight up through the pole, one straight out to the right.
 // The run ends the moment the rider's head crosses either of them, from any side.
@@ -228,7 +246,7 @@ const wrap=v=>Math.atan2(Math.sin(v),Math.cos(v));
 // Fitted to three runs off one ramp in the reference recording: phone level, fully back and fully forward.
 const TURN={top:3.62,gain:55,ease:17,ride:24,dead:.017,full:.26,level:.48,ground:.82,weight:.8}; // fastest turn (rad/s); strongest push (rad/s2); how quickly the turn follows the tilt (per second); how tightly the bike keeps to it; tilt ignored as hand shake; tilt for full speed; how gently the nose falls in the air with the phone level; share of that speed on one wheel; pull of the bike's weight on one wheel (rad/s)
 function follow(r,inp,on,scrape,pull,solo){const c=r.c,sp=Math.sqrt(c.spin*900/c.inertia),ch=inp.chase||1,top=TURN.top*sp,A=TURN.gain*sp*ch,k0=TURN.ride,m=Math.abs(inp.ang),full=inp.full||TURN.full;
- const loop=r.L.loops.find(l=>Math.hypot(r.x-l.x,r.y-l.y)<l.R&&!under(r,l))||wall(r),back=r.wh[0].on,front=r.wh[1].on;
+ const loop=ringOf(r)||wall(r),back=r.wh[0].on,front=r.wh[1].on;
  // r.over: riding upside down on both wheels, with the body below the surface (ghost bikes)
  if(on==2){let nx=0,ny=0;for(const q of r.wh){nx+=q.nx;ny+=q.ny}r.over=-ny*Math.cos(r.a)+nx*Math.sin(r.a)<0;r.slope=r.a}
  else if(on){const q=r.wh[back?0:1];r.slope=Math.atan2(q.nx,-q.ny)+(r.over?Math.PI:0)+(loop?(back?-1:1)*(r.over?-1:1)*Math.asin(Math.min(1,c.hw/(loop.R-WR))):0)}
@@ -236,10 +254,10 @@ function follow(r,inp,on,scrape,pull,solo){const c=r.c,sp=Math.sqrt(c.spin*900/c
  let want=Math.sign(inp.ang)*top*Math.max(0,Math.min(1,(m-dead)/(full-TURN.dead))),weight=0;if(!on)want+=TURN.level*Math.max(0,1-m/.045); // gone by about two and a half degrees of tilt
  // Riding into and around a loop, the bike settles onto the curve. An ordinary tilt raises the front wheel a little and no more; only a
  // hard, deliberate lean takes the bike out of the loop's hold.
- const near=!r.over&&loopNear(r),hold=near?Math.max(0,Math.min(1,(LOOP.free-m)/(LOOP.free-LOOP.safe))):0,E0=near?wrap(r.a-(on?r.slope:near.slope)):0,held=hold>0&&Math.abs(E0)<2;let settle=0;
+ const near=!r.over&&loopNear(r),hold=near?Math.max(0,Math.min(1,(LOOP.free-m)/(LOOP.free-LOOP.safe))):0,E0=near?wrap(r.a-(on&&!near.gap?r.slope:near.slope)):0,held=hold>0&&Math.abs(E0)<2;let settle=0;
  if(held)settle=Math.max(-LOOP.max,Math.min(LOOP.max,((inp.ang<0?-LOOP.lift*Math.max(0,Math.min(1,(m-.06)/(LOOP.safe-.06))):0)-E0)*LOOP.pull));
  if(held&&on)want=settle;
- if(held&&!on&&loop){const lx=r.x-loop.x,ly=r.y-loop.y;want+=(settle+(lx*r.vy-ly*r.vx)/(lx*lx+ly*ly)-want)*hold}
+ if(held&&!on&&near.gap)want+=(settle-want)*hold;else if(held&&!on&&loop){const lx=r.x-loop.x,ly=r.y-loop.y;want+=(settle+(lx*r.vy-ly*r.vx)/(lx*lx+ly*ly)-want)*hold}
  if(on){const E=wrap(r.a-r.slope);
   if(on==2&&want>=0||Math.abs(E)<.03&&want>=0){r.aim=r.a;r.av=r.w;if(on==2)r.w*=1-H*.8;return} // both wheels down and not leaning back: the track decides
   // leaning forward never lifts the back wheel off the ground: it only counts after a landing on the front wheel
@@ -256,7 +274,7 @@ function follow(r,inp,on,scrape,pull,solo){const c=r.c,sp=Math.sqrt(c.spin*900/c
   if(on==2&&want>=0){r.aim=r.a;r.av=r.w;return}
   if(loop){const lx=r.x-loop.x,ly=r.y-loop.y;want+=(lx*r.vy-ly*r.vx)/(lx*lx+ly*ly)}} // on one wheel in a loop the bike still has to turn with the curve
  // a fast loop turns the bike several times quicker than the rider can, so while held it may be turned that hard
- const firm=held&&near.in?hold:0,A2=A+firm*LOOP.grip,cap=110+firm*LOOP.grip;
+ const firm=held&&(near.in||near.gap&&!on)?hold:0,A2=A+firm*LOOP.grip,cap=110+firm*LOOP.grip;
  r.av+=Math.max(-A2*H,Math.min(A2*H,(want-r.av)*(TURN.ease*ch+firm*60)*H));r.aim+=r.av*H;
  // a knock can push the bike away from r.aim; then r.aim starts again from the bike instead of yanking it back
  let off=wrap(r.aim-r.a);const lead=on&&!firm?.045:.25;if(Math.abs(off)>lead){r.aim=r.a+Math.sign(off)*lead;off=wrap(r.aim-r.a)}
@@ -269,11 +287,11 @@ function step(r,inp){const c=r.c;step1(r,inp);
 function step1(r,inp){if(r.dead||r.done)return;if(r.safe>0)r.safe-=H;
  // the brake builds up over about a third of a second
  r.br=inp.brake?Math.min(inp.brake,(r.br||0)+H*2.5):0;const c=r.c,L=r.L;r.t+=H;r.hits.length=0;
- L.loops.forEach((l,i)=>{const dx=r.x-l.x;if(r.y<l.y&&Math.hypot(dx,r.y-l.y)<l.R)r.ph[i]=dx<0?1:0;else if(dx<-l.R-90)r.ph[i]=0;else if(dx>l.R+90)r.ph[i]=1});
+ L.loops.forEach((l,i)=>{const dx=r.x-l.x,d=Math.hypot(dx,r.y-l.y);if(r.y<l.y&&d<l.R)r.ph[i]=dx<0?1:0;else if(d>l.R*2.2)r.ph[i]=0});
  r.vy+=G*c.grav*H;
  // rider's weight moves over about a tenth of a second
  r.lean+=(Math.max(-1,Math.min(1,inp.lean||0))-r.lean)*(1-Math.exp(-H*16));
- let on=0,scrape=false,stop=false;const vx0=r.vx,wx0=r.w;const ring=L.loops.find(l=>Math.hypot(r.x-l.x,r.y-l.y)<l.R)||wall(r),v0=Math.hypot(r.vx,r.vy),K=G/2/REST;let work=0,pull=0;
+ let on=0,scrape=false,stop=false;const vx0=r.vx,wx0=r.w;const ring=ringOf(r)||wall(r),v0=Math.hypot(r.vx,r.vy),K=G/2/REST;let work=0,pull=0;
  // On the back wheel alone the ground carries the bike but never turns it: only the tilt does. Otherwise every curve, edge or touchdown
  // would catch the wheel and throw the bike about in a wheelie.
  const solo=inp.tilt&&!r.wh[1].on;
@@ -292,11 +310,15 @@ function step1(r,inp){if(r.dead||r.done)return;if(r.safe>0)r.safe-=H;
    if(q.d>D){D=q.d;W.nx=q.nx;W.ny=q.ny}W.on=1;W.s=vt/WR}
   on+=W.on;if(!W.on&&!i&&inp.gas)W.s+=(Math.max(W.s,55*Math.sqrt(c.power))-W.s)*H*6;W.r=(W.r||0)+W.s*H;
  }
- // Only the wheels and the rider's head can touch anything. The frame and the rider's body pass straight through track and obstacles.
+ // The wheels, the rider's head and the line from the head to the bottom middle of the bike can touch the track. The rest passes through.
  // A ghost rider's head passes through as well, so a ghost bike can ride along upside down on its two wheels.
  if(!c.ghost&&!(r.safe>0)){const[hx,hy,rad]=HEAD,[rx,ry]=place(r,hx,hy);for(const q of touch(r,r.x+rx,r.y+ry,rad)){
    if(!c.tough&&!c.helmet)return void(finish(r)||(r.dead='head'));
-   const v=bump(r,rx-q.nx*rad,ry-q.ny*rad,q,.18,.35);r.x+=q.nx*q.d*.35;r.y+=q.ny*q.d*.35;scrape=true;if(v>120)r.hits.push(v)}}
+   const v=bump(r,rx-q.nx*rad,ry-q.ny*rad,q,.18,.35);r.x+=q.nx*q.d*.35;r.y+=q.ny*q.d*.35;scrape=true;if(v>120)r.hits.push(v)}
+  const b=bodyHit(r);if(b){if(!c.tough&&!c.helmet)return void(finish(r)||(r.dead='body'));
+   // bikes that survive knocks are stopped by the rail instead: it pushes them back the way they came
+   const rx=b.x-r.x,ry=b.y-r.y,vx=r.vx-r.w*ry,vy=r.vy+r.w*rx,ca=Math.cos(r.a),sa=Math.sin(r.a),down=vx*-sa+vy*ca,side=vx*ca+vy*sa,q=Math.abs(side)>Math.abs(down)?{nx:-Math.sign(side)*ca,ny:-Math.sign(side)*sa}:{nx:sa,ny:-ca};
+   const v=bump(r,rx,ry,q,.1,.2);r.x+=q.nx*1.5;r.y+=q.ny*1.5;scrape=true;if(v>120)r.hits.push(v)}}
  // rotation: torque from the rider, more leverage while a wheel is on the ground
  // (sitting back must beat the weight on the front wheel; past the balance point the rider has to ease off)
  if(inp.tilt)follow(r,inp,on,scrape,pull,solo);else{r.lift=null;
@@ -304,7 +326,7 @@ function step1(r,inp){if(r.dead||r.done)return;if(r.safe>0)r.safe-=H;
   r.w+=tq/c.inertia*H;r.w*=1-H*(on==2?.8:4.6)*c.damp}
  // In a loop the bike also has to be turned head over heels. Left alone, that steals speed on the way in and hands it back in a
  // lump on the way out. Here speed in a loop changes only through the engine, the brakes and the climb, so it leaves as it entered.
- if(ring&&on&&!scrape){const v=Math.hypot(r.vx,r.vy);if(r.keep==null)r.keep=r.wasOn?v0:v;r.keep=Math.max(0,r.keep+(work+G*c.grav*r.vy/Math.max(v,1))*H);if(v>30){r.vx*=r.keep/v;r.vy*=r.keep/v}}else r.keep=null;
+ if(ring&&on&&!scrape){const v=Math.hypot(r.vx,r.vy);if(r.keep==null)r.keep=r.wasOn||v>v0*.75?v0:v;r.keep=Math.max(0,r.keep+(work+G*c.grav*r.vy/Math.max(v,1))*H);if(v>30){r.vx*=r.keep/v;r.vy*=r.keep/v}}else r.keep=null;
  // Landing never costs pace: the bike carries on along the track at least as fast as it was travelling forward in the air.
  // Hitting a wall, braking or landing on the frame still slows it.
  if(on&&!ring&&(r.pace||!r.wasOn&&r.air>.05)){let nx=0,ny=0;for(const q of r.wh)if(q.on){nx+=q.nx;ny+=q.ny}const m=Math.hypot(nx,ny)||1,tx=-ny/m,ty=nx/m,vt=r.vx*tx+r.vy*ty,p=r.pace||(r.pace={v:Math.min(v0,Math.max(Math.abs(vx0),Math.abs(vt))),s:Math.sign(vx0)||1,t:.3});
@@ -321,4 +343,4 @@ function step1(r,inp){if(r.dead||r.done)return;if(r.safe>0)r.safe-=H;
  if(r.y>L.maxY+700)r.dead='fall';
  finish(r);
 }
-if(typeof module!='undefined')module.exports={TOP,TURN,BIKES,LEVELS,ABILITY,build,newRide,step,config,H,G,WR,HC,touch};
+if(typeof module!='undefined')module.exports={bodyHit,TOP,TURN,BIKES,LEVELS,ABILITY,build,newRide,step,config,H,G,WR,HC,touch};
