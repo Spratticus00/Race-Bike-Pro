@@ -297,13 +297,22 @@ function art(b,z){const key=b.i+'@'+z.toFixed(2);if(ART.has(key))return ART.get(
   front:layer(z,w(()=>{if(kits.includes('SUPER'))KIT.SUPER(b);if(kits.includes('LOW_GRAVITY'))KIT.LOW_GRAVITY(b);if(L0&&b.look!='hog')KIT.HOG(b);k.B.front(k.pal);for(const a of['ACRO','AWD','EXTRA','REVERSE'])if(kits.includes(a))KIT[a](b,k.acc);},1)),
   tyre:layer(z,()=>tyre(0,k.fat),1.4),rim:layer(z,()=>{ACC=k.tech||'#ff4fa3';rimArt(k.rim)},0.01),far:[],near:[],q:k.q,long:L0};
  s.pose=l=>{const i=Math.round((l+1)*4);if(!s.near[i]){const o=pose(k.q,i/4-1,L0);s.far[i]=layer(z,()=>riderFar(k.q,o));s.near[i]=layer(z,()=>riderNear(k.q,o))}return i};
+ const pic=FILES_OF.get(b.n);if(pic){s.pic=pic;s.back=s.front=layer(.05,()=>{});s.pose=()=>0;s.far=[s.back];s.near=[pic.rider]}
  ART.set(key,s);if(ART.size>14)ART.delete(ART.keys().next().value);return s}
+// ---- sprites from picture files ----
+// sprites/sprites.json lists every bike with two pictures, both WITHOUT wheels: with the rider and without. A bike marked "use":true is drawn
+// from its pictures; the game puts its own turning wheels behind them. The rider alone, for crashes, is what differs between the two.
+const FILES_OF=new Map();
+async function loadSprites(at='sprites/'){let list;try{const r=await fetch(at+'sprites.json');if(!r.ok)return 0;list=await r.json()}catch(e){return 0}let n=0;
+ await Promise.all(list.bikes.filter(b=>b.use).map(async b=>{try{const im=await Promise.all([b.rider,b.bike].map(f=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=at+f})));FILES_OF.set(b.name,{...b,full:im[0],bare:im[1],rider:riderOnly(im[0],im[1])});n++}catch(e){console.warn('sprite missing',b.name)}}));if(n)ART.clear();return n}
+function riderOnly(a,b){const c=document.createElement('canvas');c.width=a.naturalWidth;c.height=a.naturalHeight;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(b,0,0,c.width,c.height);const B=g.getImageData(0,0,c.width,c.height).data;g.clearRect(0,0,c.width,c.height);g.drawImage(a,0,0);const I=g.getImageData(0,0,c.width,c.height),D=I.data;
+ for(let i=0;i<D.length;i+=4)if(Math.abs(D[i]-B[i])+Math.abs(D[i+1]-B[i+1])+Math.abs(D[i+2]-B[i+2])<70&&Math.abs(D[i+3]-B[i+3])<40)D[i+3]=0;g.putImageData(I,0,0);return c}
 // draw a bike with its axle midpoint at the origin of x, in drawing units
 let fade=null;
 function drawBike(x,b,z,o={}){const see=(o.alpha??1)*(b.n=='Ghost'?.65:1);
  if(see<1&&!o.solid){ // a see-through bike is drawn whole first, then laid down once, so its parts never show through each other. The Ghost Bike is at 65%
   const w=Math.ceil(BW*z),h=Math.ceil(BH*z);if(!fade)fade=document.createElement('canvas');if(fade.width!=w||fade.height!=h){fade.width=w;fade.height=h}const f=fade.getContext('2d');f.setTransform(1,0,0,1,0,0);f.clearRect(0,0,w,h);f.setTransform(z,0,0,z,OX*z,OY*z);drawBike(f,b,z,{...o,solid:1});const a=x.globalAlpha;x.globalAlpha=a*see;x.imageSmoothingQuality='high';x.drawImage(fade,-OX,-OY,w/z,h/z);x.globalAlpha=a;return}
  const s=art(b,z),i=s.pose(o.lean||0),D=(c)=>x.drawImage(c,-OX,-OY,BW,BH),r=o.r||[0,0];
- x.imageSmoothingQuality='high';D(s.back);if(!o.noRider)D(s.far[i]);
- for(const n of[0,1]){x.save();x.translate(n?s.hw:-s.hw,0);D(s.tyre);x.translate(-1,0);x.scale(.93*(s.fat?.92:1),s.fat?.92:1);x.rotate(r[n]);D(s.rim);x.restore()}
- D(s.front);if(!o.noRider)D(s.near[i])}
+ x.imageSmoothingQuality='high';D(s.back);if(!o.noRider&&!s.pic)D(s.far[i]);
+ if(!o.noWheels)for(const n of[0,1]){x.save();x.translate(n?s.hw:-s.hw,0);D(s.tyre);x.translate(-1,0);x.scale(.93*(s.fat?.92:1),s.fat?.92:1);x.rotate(r[n]);D(s.rim);x.restore()}
+ if(s.pic)D(o.noRider?s.pic.bare:s.pic.full);else{D(s.front);if(!o.noRider)D(s.near[i])}}
